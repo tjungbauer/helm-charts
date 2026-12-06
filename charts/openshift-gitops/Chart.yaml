@@ -1,7 +1,7 @@
 apiVersion: v2
 name: openshift-gitops
 description: Installs and patches the Red Hat Openshift Gitops Operator
-version: 1.1.18
+version: 1.1.19
 icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/argo-icon-color.png
 home: https://github.com/tjungbauer/helm-charts/tree/main/charts/openshift-gitops
 maintainers:
@@ -108,3 +108,7 @@ annotations:
       description: (1.1.14) tpl library chart dependency bumped to ~1.0.31
     - kind: fixed
       description: (1.1.18) disabled the gitops-application instance by default
+    - kind: added
+      description: (1.1.19) added possibility to define the number of replicas for the Argo CD repo server
+    - kind: fixed
+      description: (1.1.19) fixed a problem of missing ConfigMap when repo.additional_trusted_ca is set.

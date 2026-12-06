@@ -20,6 +20,16 @@ All notable changes to the **openshift-gitops** Helm chart are documented in thi
 
 ---
 
+## [1.1.19] - 2026-12-06
+
+### Added
+
+- repo.repliacs can now set the replicas for the repo service
+
+### Fixed
+
+- repo with additional_trusted_ca was waiting for a ConfigMap that injects cluster certificates. This ConfigMpa is now generated when any additional_trusted_ca is configured.
+
 ## [1.1.18] - 2026-11-06
 
 ### Fixed

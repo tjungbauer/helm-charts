@@ -1,0 +1,13 @@
+{{- range $key, $value := .Values.gitopsinstances }}
+{{ if eq ($value.enabled | toString) "true" }}
+{{ if $value.repo.additional_trusted_ca}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+    name: cluster-root-ca-bundle
+    namespace: {{ $value.namespace | quote }}
+    labels:
+        config.openshift.io/inject-trusted-cabundle: 'true'{{- end }}
+{{- end }}
+{{- end }}

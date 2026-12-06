@@ -287,6 +287,10 @@ gitopsinstances:
       memory_requests: 128Mi
 
     repo:
+      # -- Replicas for the Repo controller.
+      # @default -- not set, nil
+      # replicas: '1'
+
       # -- CPU Limits for the Repo controller.
       # @default -- 1
       cpu_limits: '1'

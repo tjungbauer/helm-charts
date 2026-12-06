@@ -143,6 +143,9 @@ spec:
   {{- end }}
   {{- end }}
   repo:
+    {{- if $value.repo.replicas }}
+    replicas: {{ $value.repo.replicas }}
+    {{- end }}
     {{- if $value.repo.additional_env }}
     env:
       {{- range $value.repo.additional_env }}
