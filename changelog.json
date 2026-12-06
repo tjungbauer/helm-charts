@@ -1,15 +1,15 @@
 {
-  "generated": "2026-11-06T13:55:55.487679Z",
+  "generated": "2026-12-06T07:29:23.376576Z",
   "repository": "https://github.com/tjungbauer/helm-charts",
   "charts_url": "https://charts.stderr.at/",
   "charts": [
     {
       "name": "openshift-gitops",
-      "version": "1.1.18",
+      "version": "1.1.19",
       "description": "Installs and patches the Red Hat Openshift Gitops Operator",
       "home": "https://github.com/tjungbauer/helm-charts/tree/main/charts/openshift-gitops",
       "icon": "https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/argo-icon-color.png",
-      "lastModified": "2026-11-06T14:52:58+01:00",
+      "lastModified": "2026-12-06T08:27:10+01:00",
       "changes": [
         {
           "kind": "added",
@@ -162,6 +162,14 @@
         {
           "kind": "fixed",
           "description": "(1.1.18) disabled the gitops-application instance by default"
+        },
+        {
+          "kind": "added",
+          "description": "(1.1.19) added possibility to define the number of replicas for the Argo CD repo server"
+        },
+        {
+          "kind": "fixed",
+          "description": "(1.1.19) fixed a problem of missing ConfigMap when repo.additional_trusted_ca is set."
         }
       ]
     },
