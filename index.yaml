@@ -6731,6 +6731,62 @@ entries:
           description: (1.0.13) CHANGELOG.md for release notes
         - kind: changed
           description: (1.0.14) POD_ManualBackupCheck.yaml pins ose-cli to v4.15, imagePullPolicy, and automountServiceAccountToken false
+        - kind: changed
+          description: (1.0.16) Run cluster-backup.sh via chroot instead of oc debug, fail the Job on backup errors, drop pod RBAC, safer defaults, pin ose-cli-rhel9:v4.20, scheduling/docs polish
+        - kind: fixed
+          description: (1.0.16) Key-pruner fails on errors, only patches secrets pending deletion longer than retention, Role get/list/patch, RoleBinding uses rolename
+        - kind: added
+          description: (1.0.16) Key-pruner skipped-key reporting, optional failOnMaxSkipped, optional PrometheusRule alerts
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/signKey: |
+        fingerprint: B677CB52F8358FA091044E375D24D6846DBA8F8A
+        url: https://keys.openpgp.org/vks/v1/by-fingerprint/B677CB52F8358FA091044E375D24D6846DBA8F8A
+    apiVersion: v2
+    created: "2026-12-15T10:44:17.46501338Z"
+    dependencies:
+    - name: tpl
+      repository: https://charts.stderr.at/
+      version: ~1.0.31
+    description: Create a CronJob that performs ETCD Backup and stores the backup
+      to a PV.
+    digest: f3bfcb0f1044dd6b8b201071e3b466d076b52c511435dc20398d4b82d334c334
+    home: https://github.com/tjungbauer/helm-charts/tree/main/charts/etcd-backup
+    icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/backup.png
+    keywords:
+    - security
+    - backup
+    maintainers:
+    - email: dev@stdin.at
+      name: tjungbauer
+      url: https://blog.stderr.at/
+    name: etcd-backup
+    sources:
+    - https://github.com/tjungbauer/helm-charts
+    - https://charts.stderr.at/
+    - https://github.com/tjungbauer/openshift-clusterconfig-gitops
+    urls:
+    - https://github.com/tjungbauer/helm-charts/releases/download/etcd-backup-1.0.16/etcd-backup-1.0.16.tgz
+    version: 1.0.16
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
+          description: Initial release
+        - kind: added
+          description: added dependency tp tpl library
+        - kind: added
+          description: added key-pruner Cronjob
+        - kind: changed
+          description: (1.0.11) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email
+        - kind: changed
+          description: (1.0.12) - Document why privileged SCC and control-plane access are required for etcd backup
+        - kind: changed
+          description: (1.0.13) enabled, namespace, pv, pvc, and key-pruner guards use tpl.isEnabled
+        - kind: fixed
+          description: (1.0.13) POD_ManualBackupCheck.yaml defines CPU, memory, and ephemeral-storage requests
+        - kind: added
+          description: (1.0.13) CHANGELOG.md for release notes
+        - kind: changed
+          description: (1.0.14) POD_ManualBackupCheck.yaml pins ose-cli to v4.15, imagePullPolicy, and automountServiceAccountToken false
       artifacthub.io/license: Apache-2.0
       artifacthub.io/signKey: |
         fingerprint: B677CB52F8358FA091044E375D24D6846DBA8F8A
@@ -41539,4 +41595,4 @@ entries:
     urls:
     - https://github.com/tjungbauer/helm-charts/releases/download/update-clusterversion-1.0.0/update-clusterversion-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-15T09:48:16.055258043Z"
+generated: "2026-12-15T10:44:17.686754475Z"
