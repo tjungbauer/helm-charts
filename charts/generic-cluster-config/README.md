@@ -7,7 +7,7 @@
   [![Lint and Test Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml)
   [![Release Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml)
 
-  ![Version: 1.0.68](https://img.shields.io/badge/Version-1.0.68-informational?style=flat-square)
+  ![Version: 1.0.69](https://img.shields.io/badge/Version-1.0.69-informational?style=flat-square)
 
  
 
@@ -27,6 +27,7 @@ Currently, the following settings can be done:
 - Disable Self-Provisioner
 - Configure Identity Providers (LDAP or htpasswd)
 - Limit Allowed Registries
+- Configure the Internal Image Registry (PVC or S3, scheduling)
 - Configure Monitoring and User-Workload Monitoring
 - Add Console Banner (Top and Bottom)
 - Add Console Links
@@ -145,6 +146,29 @@ Source code: https://github.com/tjungbauer/helm-charts/tree/main/charts/generic-
 | idp.providers.ldap[0].preferredusername | list | '' | List of attributes to use as the preferred user name when provisioning a user for this identity. First non-empty attribute is used |
 | idp.providers.ldap[0].secretname | string | `"ldap-secret"` | Name of the secret that stores the bindPassword @default: ldap-secret |
 | idp.providers.ldap[0].url | string | '' | URL to the LDAP server |
+| internal_registry.LogLevel | string | Normal | Registry log level: Normal, Debug, Trace, or TraceAll |
+| internal_registry.additionalAnnotations | object | {} | Additional annotations on the Config CR (merged with Argo CD sync metadata via tpl.argocdMetadata) |
+| internal_registry.additionalLabels | object | {} | Additional labels on the Config CR |
+| internal_registry.affinity | object | {} | Pod affinity for registry pods (tpl.affinity). Prefer spreading replicas across hosts. |
+| internal_registry.defaultRoute | bool | true | Enable the default route for the internal registry. Required to access the registry from outside the cluster. |
+| internal_registry.disableRedirect | bool | false | Route all data through the registry instead of redirecting to the storage backend |
+| internal_registry.enabled | bool | false | Enable internal registry configuration (`configs.imageregistry.operator.openshift.io/cluster`) |
+| internal_registry.mgmtState | string | Managed | Image Registry Operator management state: Managed, Unmanaged, or Removed |
+| internal_registry.nodeSelector | object | {} | nodeSelector for registry pods (tpl.nodeSelector). Legacy key/value or Kubernetes map. |
+| internal_registry.operatorLogLevel | string | Normal | Operator log level: Normal, Debug, Trace, or TraceAll |
+| internal_registry.proxy | object | {} | Optional proxy for the registry when talking to upstream registries / APIs |
+| internal_registry.pvc.enabled | bool | false | Use an existing PersistentVolumeClaim for registry storage |
+| internal_registry.readOnly | bool | false | Reject pushes/deletes (maintenance / read-only mode) |
+| internal_registry.replicas | int | 1 | Number of registry replicas. Use 1 with RWO PVC storage; object storage can use more. |
+| internal_registry.requests | object | {} | Registry API request limits (read/write). Omit to leave operator defaults. Fields per side: maxRunning, maxInQueue, maxWaitInQueue (duration, e.g. 0s). |
+| internal_registry.resources | object | {} | Pod resources for the registry (tpl.resources) |
+| internal_registry.rolloutStrategy | string | Recreate | Deployment rollout strategy. Use Recreate for PVC (RWO); RollingUpdate for S3/object storage. |
+| internal_registry.routes | list | [] | Additional external routes (name required; hostname and secretName optional) |
+| internal_registry.s3.enabled | bool | false | Use S3-compatible object storage for the registry |
+| internal_registry.storage_mgmtState | string | Unmanaged | Whether the operator manages the storage unit (Managed/Unmanaged). Use Unmanaged for bring-your-own PVC or S3. |
+| internal_registry.syncwave | int | 0 | Syncwave for Argo CD (via tpl.argocdMetadata) |
+| internal_registry.tolerations | list | empty | Tolerations for registry pods (tpl.tolerations.override list) |
+| internal_registry.topologySpreadConstraints | list | [] | Topology spread constraints for registry pods (overrides operator defaults when set) |
 | monitoring.alertmanagerMain.disable_local_alertmanager | bool | false | Disable cluster Alertmanager. |
 | monitoring.alertmanagerMain.nodeSelector | object | empty | nodeSelector for Alertmanager Pods |
 | monitoring.alertmanagerMain.resources | object | empty | Resources set for the Alertmanager. Set these with care. If nothing is set, then no limits or requests will be configured. |
@@ -274,6 +298,56 @@ config_allowed_registries:
     insecure: false
   - domain: registry.connect.redhat.com
   - domain: registry.redhat.io
+```
+
+## Example Internal Image Registry
+
+Configure the cluster Image Registry Operator (`configs.imageregistry.operator.openshift.io/cluster`). Use either PVC or S3-compatible storage. For S3, provide a bucket (existing, or via [helper-objectstore](https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-objectstore) on ODF) and credentials Secret `image-registry-private-configuration-user` in `openshift-image-registry` (for example via [helper-sealed-secrets](https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-sealed-secrets)).
+
+```yaml
+internal_registry:
+  enabled: true
+  syncwave: 0
+  mgmtState: Managed
+  storage_mgmtState: Unmanaged
+  replicas: 2
+  rolloutStrategy: RollingUpdate
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  # requests:  # API queue limits (optional)
+  #   read:
+  #     maxWaitInQueue: 0s
+  #   write:
+  #     maxWaitInQueue: 0s
+  nodeSelector:
+    key: node-role.kubernetes.io/infra
+    value: ""
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                docker-registry: default
+            namespaces:
+              - openshift-image-registry
+            topologyKey: kubernetes.io/hostname
+  tolerations:
+    - effect: NoSchedule
+      key: infra
+      operator: Equal
+      value: reserved
+  s3:
+    enabled: true
+    bucket: my-registry-bucket
+    region: eu-central-1
+    endpoint: 'https://s3.example.com'
+  # pvc:
+  #   enabled: true
+  #   name: image-registry-storage
 ```
 ## Example Console Customizations
 
