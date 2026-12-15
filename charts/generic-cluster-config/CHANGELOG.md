@@ -20,6 +20,14 @@ All notable changes to the **generic-cluster-config** Helm chart are documented 
 
 ---
 
+## [1.0.69] - 2026-12-15
+
+### Added
+
+- Configure OpenShift internal image registry (S3/PVC, infra nodes, Argo syncwave)
+
+---
+
 ## [1.0.68] - 2026-06-16
 
 ### Fixed
@@ -85,6 +93,7 @@ All notable changes to the **generic-cluster-config** Helm chart are documented 
 
 ---
 
+[1.0.69]: https://github.com/tjungbauer/helm-charts/compare/generic-cluster-config-1.0.68...generic-cluster-config-1.0.69
 [1.0.68]: https://github.com/tjungbauer/helm-charts/compare/generic-cluster-config-1.0.67...generic-cluster-config-1.0.68
 [1.0.67]: https://github.com/tjungbauer/helm-charts/compare/generic-cluster-config-1.0.66...generic-cluster-config-1.0.67
 [1.0.66]: https://github.com/tjungbauer/helm-charts/compare/generic-cluster-config-1.0.65...generic-cluster-config-1.0.66

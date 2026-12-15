@@ -1,0 +1,81 @@
+{{- with .Values.internal_registry }}
+{{ if include "tpl.isEnabled" .enabled }}
+---
+apiVersion: imageregistry.operator.openshift.io/v1
+kind: Config
+metadata:
+  name: cluster
+  annotations:
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.syncwave | default "0")
+                "extra" (.additionalAnnotations | default dict)) | nindent 4 }}
+  labels:
+    {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.additionalLabels | default dict) | indent 4 }}
+spec:
+  defaultRoute: {{ .defaultRoute | default true }}
+  logLevel: {{ .LogLevel | default "Normal" }}
+  managementState: {{ .mgmtState | default "Managed" }}
+  operatorLogLevel: {{ .operatorLogLevel | default "Normal" }}
+  replicas: {{ .replicas | default 1 }}
+  rolloutStrategy: {{ .rolloutStrategy | default "Recreate" }}
+  {{- if include "tpl.isEnabled" .readOnly }}
+  readOnly: true
+  {{- end }}
+  {{- if include "tpl.isEnabled" .disableRedirect }}
+  disableRedirect: true
+  {{- end }}
+  {{- if .requests }}
+  requests:
+    {{- toYaml .requests | nindent 4 }}
+  {{- end }}
+  {{- if .resources }}
+{{ include "tpl.resources" .resources | indent 2 }}
+  {{- end }}
+  {{- if .proxy }}
+  proxy:
+    {{- if .proxy.http }}
+    http: {{ .proxy.http | quote }}
+    {{- end }}
+    {{- if .proxy.https }}
+    https: {{ .proxy.https | quote }}
+    {{- end }}
+    {{- if .proxy.noProxy }}
+    noProxy: {{ .proxy.noProxy | quote }}
+    {{- end }}
+  {{- end }}
+  {{- if .routes }}
+  routes:
+    {{- toYaml .routes | nindent 4 }}
+  {{- end }}
+  {{- if .topologySpreadConstraints }}
+  topologySpreadConstraints:
+    {{- toYaml .topologySpreadConstraints | nindent 4 }}
+  {{- end }}
+  storage:
+    managementState: {{ .storage_mgmtState | default "Unmanaged" }}
+    {{- if and .s3 (include "tpl.isEnabled" .s3.enabled) }}
+    s3:
+      bucket: {{ .s3.bucket }}
+      region: {{ .s3.region | default "eu-central-1" }}
+      regionEndpoint: {{ .s3.endpoint }}
+      {{- if .s3.trustedCA }}
+      trustedCA:
+        name: {{ .s3.trustedCA }}
+      {{- end }}
+    {{- end }}
+    {{- if and .pvc (include "tpl.isEnabled" .pvc.enabled) }}
+    pvc:
+      claim: {{ .pvc.name }}
+    {{- end }}
+{{- if .nodeSelector }}
+{{ include "tpl.nodeSelector" . | indent 2 }}
+{{- end }}
+{{- if .affinity }}
+{{ include "tpl.affinity" .affinity | indent 2 }}
+{{- end }}
+{{- if .tolerations }}
+{{ include "tpl.tolerations.override" .tolerations | indent 2 }}
+{{- end }}
+{{- end }}
+{{- end }}

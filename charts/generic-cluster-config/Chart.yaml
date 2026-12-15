@@ -1,7 +1,7 @@
 apiVersion: v2
 name: generic-cluster-config
 description: This Chart is responsible for deploying generic cluster configuration, for example, etcd encryption, OAuth etc.
-version: 1.0.68
+version: 1.0.69
 home: https://github.com/tjungbauer/helm-charts/tree/main/charts/generic-cluster-config
 icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/settings-icon.png
 maintainers:
@@ -75,3 +75,5 @@ annotations:
       description: (1.0.67) CHANGELOG.md and .helmignore
     - kind: fixed
       description: (1.0.68) - removed namespace from ClusterRole
+    - kind: added
+      description: (1.0.69) Configure OpenShift internal image registry (S3/PVC, infra nodes, Argo syncwave)

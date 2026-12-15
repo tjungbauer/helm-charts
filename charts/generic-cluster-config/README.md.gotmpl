@@ -14,6 +14,7 @@ Currently, the following settings can be done:
 - Disable Self-Provisioner
 - Configure Identity Providers (LDAP or htpasswd)
 - Limit Allowed Registries
+- Configure the Internal Image Registry (PVC or S3, scheduling)
 - Configure Monitoring and User-Workload Monitoring
 - Add Console Banner (Top and Bottom)
 - Add Console Links
@@ -83,6 +84,56 @@ config_allowed_registries:
     insecure: false
   - domain: registry.connect.redhat.com
   - domain: registry.redhat.io
+```
+
+## Example Internal Image Registry
+
+Configure the cluster Image Registry Operator (`configs.imageregistry.operator.openshift.io/cluster`). Use either PVC or S3-compatible storage. For S3, provide a bucket (existing, or via [helper-objectstore](https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-objectstore) on ODF) and credentials Secret `image-registry-private-configuration-user` in `openshift-image-registry` (for example via [helper-sealed-secrets](https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-sealed-secrets)).
+
+```yaml
+internal_registry:
+  enabled: true
+  syncwave: 0
+  mgmtState: Managed
+  storage_mgmtState: Unmanaged
+  replicas: 2
+  rolloutStrategy: RollingUpdate
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  # requests:  # API queue limits (optional)
+  #   read:
+  #     maxWaitInQueue: 0s
+  #   write:
+  #     maxWaitInQueue: 0s
+  nodeSelector:
+    key: node-role.kubernetes.io/infra
+    value: ""
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            labelSelector:
+              matchLabels:
+                docker-registry: default
+            namespaces:
+              - openshift-image-registry
+            topologyKey: kubernetes.io/hostname
+  tolerations:
+    - effect: NoSchedule
+      key: infra
+      operator: Equal
+      value: reserved
+  s3:
+    enabled: true
+    bucket: my-registry-bucket
+    region: eu-central-1
+    endpoint: 'https://s3.example.com'
+  # pvc:
+  #   enabled: true
+  #   name: image-registry-storage
 ```
 ## Example Console Customizations 
 
