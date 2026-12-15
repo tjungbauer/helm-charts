@@ -1,0 +1,82 @@
+# Full-feature values for render / helm-unittest (not for production).
+name: &bu_name etcd-backup
+backup_storage_size: &backup_storage_size "100Gi"
+
+enabled: true
+syncwave: "5"
+clusterrolename: cluster-etcd-backup
+clusterrolebinding_name: *bu_name
+clusterrolebindingPrivileged_name: etcd-backup-scc-privileged
+rolename: key-pruner
+
+additionalAnnotations:
+  test.stderr.at/render: "full"
+additionalLabels:
+  test.stderr.at/suite: etcd-backup
+
+namespace:
+  create: true
+  name: *bu_name
+  displayname: "Backup ETCD Automation"
+  description: "Openshift Backup Automation Tool"
+
+serviceAccount: *bu_name
+
+cronjob:
+  name: *bu_name
+  schedule: "0 */4 * * *"
+  retention: 30
+  mountpath: /etcd-backup
+  clusterName: test-cluster
+  activeDeadlineSeconds: 3600
+  startingDeadlineSeconds: 200
+  image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
+  resources:
+    requests:
+      cpu: 300m
+      memory: 250Mi
+
+pvc:
+  name: *bu_name
+  accessMode: "ReadWriteOnce"
+  size: *backup_storage_size
+  storageClass: "gp3-csi"
+  setVolumeName: true
+  volumeName: *bu_name
+
+pv:
+  enabled: true
+  name: *bu_name
+  storageClass: ""
+  accessMode: "ReadWriteOnce"
+  size: *backup_storage_size
+  reclaimPolicy: Retain
+  server: 192.0.2.10
+  path: /exports/etcd-backup
+
+cronjobKeyPruner:
+  enabled: true
+  name: key-pruner
+  serviceAccount: key-pruner
+  clusterrolebinding_name: key-pruner
+  schedule: "55 */6 * * *"
+  retention: 30
+  maxSkipped: 50
+  failOnMaxSkipped: false
+  activeDeadlineSeconds: 600
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  nodeSelector:
+    key: node-role.kubernetes.io/infra
+    value: ""
+  tolerations:
+    - effect: NoSchedule
+      key: infra
+      operator: Equal
+      value: reserved
+  alerting:
+    enabled: true
+    noSuccessHours: 24
+  image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20

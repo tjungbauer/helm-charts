@@ -3,24 +3,41 @@ backup_storage_size: &backup_storage_size "100Gi"
 
 # -- Enable ETCD backup.
 # @default -- false
-enabled: true
+enabled: false
+
+# -- Syncwave for Argo CD (applied via tpl.argocdMetadata on chart resources)
+# @default -- 0
+syncwave: 0
+
+# -- Additional annotations on chart resources (merged with Argo CD sync metadata)
+# @default -- {}
+additionalAnnotations: {}
+
+# -- Additional labels on chart resources
+# @default -- {}
+additionalLabels: {}
 
 # -- Name of the cluster role
 # @default -- cluster-etcd-backup
 clusterrolename: cluster-etcd-backup
 
 # -- Name of the cluster role binding
+# @default -- etcd-backup
 clusterrolebinding_name: *bu_name
 
 # -- Name of the PRIVILEGED cluster role binding
 # @default -- etcd-backup-scc-privileged
 clusterrolebindingPrivileged_name: etcd-backup-scc-privileged
 
+# -- Name of the key-pruner Role in openshift-kube-apiserver
+# @default -- key-pruner
+rolename: key-pruner
+
 # Variables for the Namespace where ETCD backup shall be executed.
 namespace:
   # -- Create the Namespace?
   # @default -- false
-  create: true
+  create: false
 
   # -- Name of the Namespace
   # @default -- etcd-backup
@@ -34,7 +51,7 @@ namespace:
   # @default -- "Openshift Backup Automation Tool"
   description: "Openshift Backup Automation Tool"
 
-# -- Name of the ServiceAccount
+# -- Name of the ServiceAccount for the backup CronJob
 # @default -- etcd-backup
 serviceAccount: *bu_name
 
@@ -44,22 +61,41 @@ cronjob:
   # @default -- etcd-backup
   name: *bu_name
 
-  # -- Namespace of the CronJob
-  # @default -- etcd-backup
-
   # -- Schedule of the Cronjob, for example: Every 4 hours
+  # @default -- 0 */4 * * *
   schedule: "0 */4 * * *"
 
-  # Retention period for backup files (in days)
+  # -- Retention period for backup files on the PVC and under /home/core/backup on the node (in days).
+  # Aged files under the host backup root are deleted as well (including leftover failed runs).
   # @default -- 30
   retention: 30
 
   # -- mount point inside the cronjob pod
+  # @default -- /etcd-backup
   mountpath: /etcd-backup
 
-  # -- Image to use for the CronJob
-  # @default -- registry.redhat.io/openshift4/ose-cli
-  image: registry.redhat.io/openshift4/ose-cli
+  # -- Optional folder name under mountpath. If empty, uses Infrastructure.status.infrastructureName.
+  # @default -- ""
+  clusterName: ""
+
+  # -- Seconds before the Job pod is terminated (large etcd DBs need more than a few minutes)
+  # @default -- 3600
+  activeDeadlineSeconds: 3600
+
+  # -- startingDeadlineSeconds for the CronJob
+  # @default -- 200
+  startingDeadlineSeconds: 200
+
+  # -- Image to use for the CronJob (pin a tag for reproducible runs)
+  # @default -- registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
+  image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
+
+  # -- Pod resources for the backup container (tpl.resources)
+  # @default -- {}
+  resources:
+    requests:
+      cpu: 300m
+      memory: 250Mi
 
 # Settings for the PVC
 pvc:
@@ -75,7 +111,8 @@ pvc:
   # @default -- 100Gi
   size: *backup_storage_size
 
-  # -- StorageClass must be provided as empty value here, since NFS mount is not provided as storageclass.
+  # -- StorageClass for the PVC. Leave empty only when binding a pre-provisioned PV.
+  # @default -- gp3-csi
   storageClass: "gp3-csi"
 
   # -- Set the name of the PV, only required if the PV will be created (see below)
@@ -93,11 +130,12 @@ pv:
   # @default -- false
   enabled: false
 
-  # -- Nmae of the PV
+  # -- Name of the PV
   # @default -- etcd-backup
   name: *bu_name
 
-  # -- StorageClass must be provided as empty value here, since NFS mount is not provided as storageclass.
+  # -- StorageClass for the PV (often "" for static NFS PVs)
+  # @default -- gp3-csi
   storageClass: "gp3-csi"
 
   # -- Access mode of the PV
@@ -108,10 +146,16 @@ pv:
   # @default -- 100Gi
   size: *backup_storage_size
 
+  # -- Reclaim policy
+  # @default -- Retain
+  reclaimPolicy: Retain
+
   # -- Server address of the NFS share for example
+  # @default -- none
   server: <ip-address>
 
   # -- Path of the NFS share for example
+  # @default -- none
   path: <path>
   # mountOptions: {}
 
@@ -119,20 +163,71 @@ pv:
 cronjobKeyPruner:
   # -- Enable Key Pruner CronJob.
   # @default -- false
-  enabled: true
+  enabled: false
 
   # -- Name of the CronJob
   # @default -- key-pruner
   name: key-pruner
 
+  # -- ServiceAccount for the key-pruner CronJob
+  # @default -- key-pruner
+  serviceAccount: key-pruner
+
+  # -- Name of the RoleBinding in openshift-kube-apiserver
+  # @default -- key-pruner
+  clusterrolebinding_name: key-pruner
+
   # -- Schedule of the Cronjob, for example: Every 6 hours at minute 55
   # @default -- 55 */6 * * *
   schedule: "55 */6 * * *"
 
-  # Retention period for encryption keys (in days)
+  # -- Days an encryption-config secret must be pending deletion before its finalizer is removed
   # @default -- 30
   retention: 30
 
-  # -- Image for the cronjob
-  # @default -- quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:2f47a31e743f4640016a795e317bd960b0480e0ce56f0cc5de15aa776eaa55b3
-  image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:2f47a31e743f4640016a795e317bd960b0480e0ce56f0cc5de15aa776eaa55b3
+  # -- When failOnMaxSkipped is true, fail if more than this many secrets are still pending deletion but younger than retention
+  # @default -- 50
+  maxSkipped: 50
+
+  # -- Fail the Job when pending-young secrets exceed maxSkipped (default: warn only; active keys are always "skipped")
+  # @default -- false
+  failOnMaxSkipped: false
+
+  # -- Seconds before the key-pruner Job pod is terminated
+  # @default -- 600
+  activeDeadlineSeconds: 600
+
+  # -- Pod resources for the key-pruner container (tpl.resources)
+  # @default -- {}
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+
+  # -- Optional nodeSelector (tpl.nodeSelector). Key-pruner only needs API access; leave empty for any node.
+  # @default -- {}
+  nodeSelector: {}
+  #  key: node-role.kubernetes.io/infra
+  #  value: ""
+
+  # -- Optional tolerations list (tpl.tolerations.override)
+  # @default -- []
+  tolerations: []
+  #  - effect: NoSchedule
+  #    key: infra
+  #    operator: Equal
+  #    value: reserved
+
+  # Alert when the key-pruner CronJob has not succeeded for a while (requires user workload monitoring)
+  alerting:
+    # -- Create a PrometheusRule for the key-pruner CronJob
+    # @default -- false
+    enabled: false
+
+    # -- Hours without a successful run before the alert fires
+    # @default -- 24
+    noSuccessHours: 24
+
+  # -- Image for the key-pruner (needs oc + jq). Override if your ose-cli tag has no jq.
+  # @default -- registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
+  image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20

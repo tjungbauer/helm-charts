@@ -4,8 +4,13 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: {{ .Values.clusterrolebindingPrivileged_name | default "etcd-backup-scc-privileged" }}
+  annotations:
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.Values.syncwave | default "0")
+                "extra" (.Values.additionalAnnotations | default dict)) | nindent 4 }}
   labels:
     {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.Values.additionalLabels | default dict) | indent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole

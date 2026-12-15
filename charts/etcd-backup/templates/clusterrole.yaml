@@ -4,18 +4,22 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: {{ .Values.clusterrolename | default "cluster-etcd-backup" }}
+  annotations:
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.Values.syncwave | default "0")
+                "extra" (.Values.additionalAnnotations | default dict)) | nindent 4 }}
   labels:
     {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.Values.additionalLabels | default dict) | indent 4 }}
 rules:
 - apiGroups: [""]
   resources:
      - "nodes"
      - namespaces
   verbs: ["get", "list"]
-- apiGroups: [""]
+# Used to resolve cronjob.clusterName when not set explicitly
+- apiGroups: ["config.openshift.io"]
   resources:
-     - "pods"
-     - "pods/log"
-     - pods/attach
-  verbs: ["get", "list", "create", "delete", "watch"]
+     - infrastructures
+  verbs: ["get"]
 {{- end }}

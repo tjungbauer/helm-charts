@@ -6,9 +6,14 @@ apiVersion: batch/v1
 metadata:
   name: {{ .Values.cronjobKeyPruner.name | default "key-pruner" }}
   namespace: {{ .Values.namespace.name | default "etcd-backup" }}
+  annotations:
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.Values.syncwave | default "0")
+                "extra" (.Values.additionalAnnotations | default dict)) | nindent 4 }}
   labels:
     purpose: etcd-backup-key-lifecycle
     {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.Values.additionalLabels | default dict) | indent 4 }}
 spec:
   schedule: {{ .Values.cronjobKeyPruner.schedule | default "55 */6 * * *" | quote }}
   startingDeadlineSeconds: 200
@@ -19,48 +24,68 @@ spec:
       backoffLimit: 0
       template:
         spec:
-          nodeSelector:
-            node-role.kubernetes.io/control-plane: ''
+          {{- if .Values.cronjobKeyPruner.nodeSelector }}
+{{ include "tpl.nodeSelector" .Values.cronjobKeyPruner | indent 10 }}
+          {{- end }}
           restartPolicy: Never
-          activeDeadlineSeconds: 200
+          activeDeadlineSeconds: {{ .Values.cronjobKeyPruner.activeDeadlineSeconds | default 600 }}
           serviceAccountName: {{ .Values.cronjobKeyPruner.serviceAccount | default "key-pruner" }}
           schedulerName: default-scheduler
           terminationGracePeriodSeconds: 30
           securityContext: {}
           containers:
-            - resources:
-                requests:
-                  cpu: 300m
-                  memory: 250Mi
+            - name: key-pruner
               terminationMessagePath: /dev/termination-log
-              name: key-pruner
+              {{- if .Values.cronjobKeyPruner.resources }}
+{{ include "tpl.resources" .Values.cronjobKeyPruner.resources | indent 14 }}
+              {{- end }}
               command:
                 - /bin/bash
                 - '-c'
-                - >-
-                  printf "Starting etcd backup key cleanup\n";
+                - |
+                  set -euo pipefail
+                  command -v jq >/dev/null || { printf "jq is required in the key-pruner image\n" >&2; exit 1; }
 
-                  printf "Looking for keys encryption-config keys in the namespace openshift-kube-apiserver, older than {{ .Values.cronjobKeyPruner.retention }} days:\n";
+                  retention="{{ .Values.cronjobKeyPruner.retention | default 30 }}"
+                  max_skipped="{{ .Values.cronjobKeyPruner.maxSkipped | default 50 }}"
+                  fail_on_max="{{ include "tpl.isEnabled" (.Values.cronjobKeyPruner.failOnMaxSkipped | default false) }}"
+                  cutoff="$(date -d "${retention} days ago" "+%Y-%m-%dT%H:%M:%SZ")"
+                  keys='.items[] | select(.metadata.name | test("^encryption-config-"))'
+                  due='.metadata.deletionTimestamp != null and .metadata.deletionTimestamp <= $s'
+                  pending_young='.metadata.deletionTimestamp != null and .metadata.deletionTimestamp > $s'
 
-                  oc get secret -n openshift-kube-apiserver -o json | jq -r --arg s "$(date -d "{{ .Values.cronjobKeyPruner.retention }} days ago" "+%Y-%m-%dT%H:%M:%SZ")"  '.items[] | select(.metadata.name|test("encryption-config-."))| select ( .metadata.creationTimestamp <= $s ) | [(.metadata.name), (.metadata.creationTimestamp), (.metadata.deletionTimestamp)] | @tsv';
+                  printf "Starting etcd backup key cleanup\n"
+                  secrets_json="$(oc get secret -n openshift-kube-apiserver -o json)"
 
-                  printf "\n################################################################\n";
+                  printf "encryption-config keys pending deletion for more than %s days (will remove finalizers):\n" "${retention}"
+                  jq -r --arg s "${cutoff}" "${keys} | select(${due}) | [.metadata.name, .metadata.creationTimestamp, .metadata.deletionTimestamp] | @tsv" <<<"${secrets_json}"
 
-                  printf "Patching older than {{ .Values.cronjobKeyPruner.retention }} days encryption-config keys for deletion:\n";
+                  printf "\n################################################################\n"
+                  printf "Removing finalizers from these keys:\n"
+                  old_secrets="$(jq -r --arg s "${cutoff}" "${keys} | select(${due}) | .metadata.name" <<<"${secrets_json}")"
+                  for secret in ${old_secrets}; do
+                    oc -n openshift-kube-apiserver patch secret "${secret}" -p '{"metadata":{"finalizers":null}}' --type merge
+                  done
 
-                  for secret in $(oc get secret -n openshift-kube-apiserver -o json | jq -r --arg s "$(date -d "{{ .Values.cronjobKeyPruner.retention }} days ago" "+%Y-%m-%dT%H:%M:%SZ")"  '.items[] | select(.metadata.name|test("encryption-config-."))| select ( .metadata.creationTimestamp <= $s ) | .metadata.name ');
-                    do
-                      oc -n openshift-kube-apiserver patch secret $secret -p '{ "metadata": { "finalizers": null }}' --type merge ;
-                    done;
+                  printf "\n################################################################\n"
+                  printf "Skipped encryption-config keys (active, or pending deletion for less than %s days):\n" "${retention}"
+                  jq -r --arg s "${cutoff}" "${keys} | select((${due}) | not) | [.metadata.name, .metadata.creationTimestamp, (.metadata.deletionTimestamp // \"not marked for deletion\")] | @tsv" <<<"${secrets_json}"
+
+                  pending_young_count="$(jq --arg s "${cutoff}" "[${keys} | select(${pending_young})] | length" <<<"${secrets_json}")"
+                  skipped="$(jq --arg s "${cutoff}" "[${keys} | select((${due}) | not)] | length" <<<"${secrets_json}")"
+                  printf "Skipped %s keys total; %s still pending deletion but younger than retention (limit %s)\n" "${skipped}" "${pending_young_count}" "${max_skipped}"
+
+                  if [[ "${fail_on_max}" == "true" ]] && (( pending_young_count > max_skipped )); then
+                    printf "ERROR: %s pending-young encryption-config keys exceed the limit of %s\n" "${pending_young_count}" "${max_skipped}" >&2
+                    exit 1
+                  fi
               imagePullPolicy: IfNotPresent
               terminationMessagePolicy: FallbackToLogsOnError
-              image: {{ .Values.cronjobKeyPruner.image | default "quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:2f47a31e743f4640016a795e317bd960b0480e0ce56f0cc5de15aa776eaa55b3" }}
+              image: {{ .Values.cronjobKeyPruner.image | default "registry.redhat.io/openshift4/ose-cli-rhel9:v4.20" }}
           dnsPolicy: ClusterFirst
-          tolerations:
-            - operator: Exists
-              effect: NoSchedule
-            - operator: Exists
-              effect: NoExecute
+          {{- if .Values.cronjobKeyPruner.tolerations }}
+{{ include "tpl.tolerations" .Values.cronjobKeyPruner.tolerations | indent 10 }}
+          {{- end }}
   successfulJobsHistoryLimit: 5
   failedJobsHistoryLimit: 5
 {{- end }}

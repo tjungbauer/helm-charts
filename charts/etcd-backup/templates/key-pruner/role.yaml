@@ -6,12 +6,17 @@ kind: Role
 metadata:
   name: {{ .Values.rolename | default "key-pruner" }}
   namespace: openshift-kube-apiserver
+  annotations:
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.Values.syncwave | default "0")
+                "extra" (.Values.additionalAnnotations | default dict)) | nindent 4 }}
   labels:
     {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.Values.additionalLabels | default dict) | indent 4 }}
 rules:
 - apiGroups: [""]
   resources:
     - "secrets"
-  verbs: ["get", "list", "create", "delete", "watch", "patch", "update"]
+  verbs: ["get", "list", "patch"]
 {{- end }}
 {{- end }}

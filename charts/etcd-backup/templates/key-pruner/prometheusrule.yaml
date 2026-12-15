@@ -1,0 +1,40 @@
+{{- if include "tpl.isEnabled" .Values.enabled }}
+{{- if include "tpl.isEnabled" .Values.cronjobKeyPruner.enabled }}
+{{- if include "tpl.isEnabled" (dig "alerting" "enabled" false .Values.cronjobKeyPruner) }}
+{{- $cronjob := .Values.cronjobKeyPruner.name | default "key-pruner" }}
+{{- $namespace := .Values.namespace.name | default "etcd-backup" }}
+{{- $hours := dig "alerting" "noSuccessHours" 24 .Values.cronjobKeyPruner }}
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ $cronjob }}-alerts
+  namespace: {{ $namespace }}
+  annotations:
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.Values.syncwave | default "0")
+                "extra" (.Values.additionalAnnotations | default dict)) | nindent 4 }}
+  labels:
+    # Picked up by OpenShift user-workload monitoring
+    openshift.io/prometheus-rule-evaluation-scope: leaf-prometheus
+    {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.Values.additionalLabels | default dict) | indent 4 }}
+spec:
+  groups:
+    - name: {{ $cronjob }}
+      rules:
+        - alert: EtcdBackupKeyPrunerNotSucceeding
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="{{ $namespace }}", cronjob="{{ $cronjob }}"} > {{ $hours }} * 3600
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: CronJob {{ $namespace }}/{{ $cronjob }} has not succeeded for more than {{ $hours }} hours.
+            description: >-
+              The key-pruner fails when listing or patching encryption-config secrets fails,
+              or when failOnMaxSkipped is enabled and pending-young keys exceed maxSkipped
+              ({{ .Values.cronjobKeyPruner.maxSkipped | default 50 }}).
+              Check the logs of the last failed Job in {{ $namespace }}.
+{{- end }}
+{{- end }}
+{{- end }}

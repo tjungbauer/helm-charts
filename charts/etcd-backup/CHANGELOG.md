@@ -20,6 +20,22 @@ All notable changes to the **etcd-backup** Helm chart are documented in this fil
 
 ---
 
+## [1.0.16] - 2026-12-15
+
+### Added
+
+- Key-pruner skipped-key reporting, optional failOnMaxSkipped, optional PrometheusRule alerts
+
+### Changed
+
+- Run cluster-backup.sh via chroot instead of oc debug, fail the Job on backup errors, drop pod RBAC, safer defaults, pin ose-cli-rhel9:v4.20, scheduling/docs polish
+
+### Fixed
+
+- Key-pruner fails on errors, only patches secrets pending deletion longer than retention, Role get/list/patch, RoleBinding uses rolename
+
+---
+
 ## [1.0.14] - 2026-06-10
 
 ### Changed
@@ -71,6 +87,7 @@ All notable changes to the **etcd-backup** Helm chart are documented in this fil
 
 ---
 
+[1.0.16]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.14...etcd-backup-1.0.16
 [1.0.14]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.13...etcd-backup-1.0.14
 [1.0.13]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.12...etcd-backup-1.0.13
 [1.0.12]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.11...etcd-backup-1.0.12

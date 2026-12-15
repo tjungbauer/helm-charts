@@ -9,11 +9,15 @@ metadata:
     openshift.io/description: {{ .Values.namespace.description | default "Openshift Backup Automation Tool" | quote }}
     openshift.io/display-name: {{ .Values.namespace.displayname | default "Backup ETCD Automation" | quote }}
     openshift.io/node-selector: ''
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.Values.syncwave | default "0")
+                "extra" (.Values.additionalAnnotations | default dict)) | nindent 4 }}
   labels:
     pod-security.kubernetes.io/audit: privileged
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/warn: privileged
     {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.Values.additionalLabels | default dict) | indent 4 }}
 spec: {}
 {{- end }}
 {{- end }}

@@ -5,12 +5,17 @@ apiVersion: batch/v1
 metadata:
   name: {{ .Values.cronjob.name | default "etcd-backup" }}
   namespace: {{ .Values.namespace.name | default "etcd-backup" }}
+  annotations:
+    {{- include "tpl.argocdMetadata"
+          (dict "syncWave" (.Values.syncwave | default "0")
+                "extra" (.Values.additionalAnnotations | default dict)) | nindent 4 }}
   labels:
     purpose: etcd-backup
     {{- include "tpl.labels" $ | nindent 4 }}
+    {{- include "tpl.additionalLabels" (.Values.additionalLabels | default dict) | indent 4 }}
 spec:
   schedule: {{ .Values.cronjob.schedule | quote }}
-  startingDeadlineSeconds: 200
+  startingDeadlineSeconds: {{ .Values.cronjob.startingDeadlineSeconds | default 200 }}
   concurrencyPolicy: Forbid
   suspend: false
   jobTemplate:
@@ -21,46 +26,64 @@ spec:
           nodeSelector:
             node-role.kubernetes.io/control-plane: ''
           restartPolicy: Never
-          activeDeadlineSeconds: 200
+          activeDeadlineSeconds: {{ .Values.cronjob.activeDeadlineSeconds | default 3600 }}
           serviceAccountName: {{ .Values.serviceAccount | default "etcd-backup" }}
           schedulerName: default-scheduler
           hostNetwork: true
           hostPID: true
+          hostIPC: true
           terminationGracePeriodSeconds: 30
           securityContext: {}
           containers:
-            - resources:
-                requests:
-                  cpu: 300m
-                  memory: 250Mi
+            - name: etcd-backup
               terminationMessagePath: /dev/termination-log
-              name: etcd-backup
+              {{- if .Values.cronjob.resources }}
+{{ include "tpl.resources" .Values.cronjob.resources | indent 14 }}
+              {{- end }}
               command:
                 - /bin/bash
                 - '-c'
-                - >-
-                  printf "Starting backup of ETCD\n";
-                  oc debug node/`hostname -f` -- bash -c 'chroot /host sudo -E /usr/local/bin/cluster-backup.sh /home/core/backup' ;
+                - |
+                  set -euo pipefail
+                  shopt -s nullglob
 
-                  printf "Moving Local Master Backups to target directory (from /host/home/core/backup to mounted PVC)\n";
+                  backup_root=/home/core/backup
+                  run_dir="${backup_root}/run-$(date +%Y%m%d%H%M%S)"
+                  # Keep files on the host if the move to the PVC fails.
+                  trap 'rmdir "/host${run_dir}" 2>/dev/null || true' EXIT
 
-                  local_cluster=`oc whoami --show-console | awk -F"." '{print $3}'`
+                  printf "Starting backup of ETCD on %s\n" "$(hostname)"
+                  chroot /host /usr/local/bin/cluster-backup.sh "${run_dir}"
 
-                  printf "Create folder for this cluster if not exists: {{ .Values.cronjob.mountpath }}/${local_cluster}\n";
+                  snapshots=("/host${run_dir}"/snapshot_*.db)
+                  if [[ ${#snapshots[@]} -ne 1 ]]; then
+                    printf "Expected exactly one snapshot in %s, found %d\n" "${run_dir}" "${#snapshots[@]}" >&2
+                    exit 1
+                  fi
 
-                  mkdir -p -m 777 {{ .Values.cronjob.mountpath }}/${local_cluster};
+                  {{- if .Values.cronjob.clusterName }}
+                  local_cluster="{{ .Values.cronjob.clusterName }}"
+                  {{- else }}
+                  local_cluster="$(oc get infrastructures.config.openshift.io cluster -o jsonpath='{.status.infrastructureName}' 2>/dev/null || true)"
+                  if [[ -z "${local_cluster}" ]]; then
+                    printf "Could not determine the cluster name from Infrastructure; set cronjob.clusterName\n" >&2
+                    exit 1
+                  fi
+                  {{- end }}
+                  target_dir="{{ .Values.cronjob.mountpath }}/${local_cluster}"
+                  mkdir -p -m 700 "${target_dir}"
 
-                  mv /host/home/core/backup/* {{ .Values.cronjob.mountpath }}/${local_cluster};
+                  printf "Moving backup from %s to %s\n" "${run_dir}" "${target_dir}"
+                  mv "/host${run_dir}"/* "${target_dir}/"
+                  # snapshot_*.db is uncompressed; static_kuberesources_*.tar.gz is already compressed by cluster-backup.sh
+                  gzip -q "${target_dir}/$(basename "${snapshots[0]}")"
+                  chmod -R go-rwx "${target_dir}" || true
 
-                  printf "We have a backup ... lets zip the files\n";
-
-                  gzip -q {{ .Values.cronjob.mountpath }}/${local_cluster}/*;
-
-                  printf "Deleting files older than {{ .Values.cronjob.retention | default "30" }} days\n" ;
-                  ls -la {{ .Values.cronjob.mountpath }}/${local_cluster};
-                  find {{ .Values.cronjob.mountpath }}/${local_cluster} -type f -mtime +{{ .Values.cronjob.retention | default "30" }} -exec rm {} \;
-
-                  find /host/home/core/backup/ -type f  -mtime +{{ .Values.cronjob.retention | default "30" }} -exec rm {} \;
+                  printf "Deleting files older than {{ .Values.cronjob.retention | default "30" }} days (PVC and host %s)\n" "${backup_root}"
+                  find "${target_dir}" -type f -mtime +{{ .Values.cronjob.retention | default "30" }} -delete
+                  find "/host${backup_root}" -type f -mtime +{{ .Values.cronjob.retention | default "30" }} -delete
+                  find "/host${backup_root}" -mindepth 1 -type d -empty -delete
+                  ls -la "${target_dir}"
               securityContext:
                 privileged: true
                 runAsUser: 0
@@ -71,7 +94,7 @@ spec:
                 - name: etcd-backup
                   mountPath: {{ .Values.cronjob.mountpath }}
               terminationMessagePolicy: FallbackToLogsOnError
-              image: {{ .Values.cronjob.image | default "registry.redhat.io/openshift4/ose-cli" }}
+              image: {{ .Values.cronjob.image | default "registry.redhat.io/openshift4/ose-cli-rhel9:v4.20" }}
           volumes:
             - name: temp-backup
               hostPath:

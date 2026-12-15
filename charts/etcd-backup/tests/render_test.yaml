@@ -1,0 +1,203 @@
+suite: etcd-backup full render
+values:
+  - ./values-full.yaml
+tests:
+  - it: renders nothing when chart is disabled
+    set:
+      enabled: false
+    templates:
+      - namespace.yaml
+      - serviceaccount.yaml
+      - clusterrole.yaml
+      - clusterrolebindings.yaml
+      - clusterrolebinding-privileged.yaml
+      - pvc.yaml
+      - pv.yaml
+      - cronjob.yaml
+      - key-pruner/cronjob-keypruner.yaml
+      - key-pruner/role.yaml
+      - key-pruner/roleBinding.yaml
+      - key-pruner/prometheusrule.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders Namespace
+    template: namespace.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: Namespace
+      - equal:
+          path: metadata.name
+          value: etcd-backup
+
+  - it: renders backup and key-pruner ServiceAccounts
+    template: serviceaccount.yaml
+    asserts:
+      - hasDocuments:
+          count: 2
+      - equal:
+          path: metadata.name
+          value: etcd-backup
+        documentIndex: 0
+      - equal:
+          path: metadata.name
+          value: key-pruner
+        documentIndex: 1
+
+  - it: renders ClusterRole
+    template: clusterrole.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - isKind:
+          of: ClusterRole
+      - equal:
+          path: metadata.name
+          value: cluster-etcd-backup
+
+  - it: renders ClusterRoleBinding
+    template: clusterrolebindings.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: etcd-backup
+
+  - it: renders privileged SCC ClusterRoleBinding
+    template: clusterrolebinding-privileged.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: etcd-backup-scc-privileged
+
+  - it: renders PVC with bound volumeName
+    template: pvc.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: etcd-backup
+      - equal:
+          path: spec.volumeName
+          value: etcd-backup
+      - equal:
+          path: spec.storageClassName
+          value: gp3-csi
+
+  - it: renders PV
+    template: pv.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: etcd-backup
+      - equal:
+          path: spec.nfs.server
+          value: 192.0.2.10
+
+  - it: renders backup CronJob with ose-cli-rhel9 v4.20
+    template: cronjob.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: etcd-backup
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].image
+          value: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.activeDeadlineSeconds
+          value: 3600
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.hostIPC
+          value: true
+
+  - it: renders key-pruner CronJob with infra nodeSelector
+    template: key-pruner/cronjob-keypruner.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: key-pruner
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.containers[0].image
+          value: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
+      - equal:
+          path: spec.jobTemplate.spec.template.spec.nodeSelector["node-role.kubernetes.io/infra"]
+          value: ""
+
+  - it: renders key-pruner Role
+    template: key-pruner/role.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: key-pruner
+      - equal:
+          path: metadata.namespace
+          value: openshift-kube-apiserver
+
+  - it: renders key-pruner RoleBinding
+    template: key-pruner/roleBinding.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: key-pruner
+      - equal:
+          path: roleRef.name
+          value: key-pruner
+
+  - it: renders key-pruner PrometheusRule
+    template: key-pruner/prometheusrule.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: key-pruner-alerts
+      - isKind:
+          of: PrometheusRule
+
+  - it: skips PV when pv.enabled is false
+    set:
+      pv.enabled: false
+    template: pv.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: skips key-pruner resources when cronjobKeyPruner.enabled is false
+    set:
+      cronjobKeyPruner.enabled: false
+    templates:
+      - key-pruner/cronjob-keypruner.yaml
+      - key-pruner/role.yaml
+      - key-pruner/roleBinding.yaml
+      - key-pruner/prometheusrule.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: renders only the backup ServiceAccount when key-pruner is disabled
+    set:
+      cronjobKeyPruner.enabled: false
+    template: serviceaccount.yaml
+    asserts:
+      - hasDocuments:
+          count: 1
+      - equal:
+          path: metadata.name
+          value: etcd-backup
