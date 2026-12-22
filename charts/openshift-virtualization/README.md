@@ -7,7 +7,7 @@
   [![Lint and Test Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml)
   [![Release Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml)
 
-  ![Version: 1.0.3](https://img.shields.io/badge/Version-1.0.3-informational?style=flat-square)
+  ![Version: 1.0.4](https://img.shields.io/badge/Version-1.0.4-informational?style=flat-square)
 
  
 
@@ -138,6 +138,7 @@ Verify the subcharts for additional settings:
 | virtualization.mediatedDevicesConfiguration.nodeMediatedDeviceTypes | list | [] | Configure mediated device types for specific nodes using node selectors |
 | virtualization.name | string | kubevirt-hyperconverged | Name of the HyperConverged resource |
 | virtualization.namespace | string | openshift-cnv | Namespace where OpenShift Virtualization is installed |
+| virtualization.networkBinding | object | {} | Network binding plugins written to HyperConverged `spec.networkBinding` (v1beta1). Each key is the binding name a VM interface selects. The value is a KubeVirt InterfaceBindingPlugin: `sidecarImage`, `networkAttachmentDefinition`, `domainAttachmentType` (`tap` or `managedTap`), `downwardAPI` (`device-info`), `migration.method` (`link-refresh`), and `computeResourceOverhead`. An empty object registers the name with no extra plugin settings, for example `linuxBridge: {}`. |
 | virtualization.permittedHostDevices | object | {} | PermittedHostDevices defines the host devices that are permitted for use by VMs. |
 | virtualization.resourceRequirements | object | `{"autoCPULimitNamespaceLabelSelector":{},"vmiCPUAllocationRatio":10}` | ResourceRequirements describes the resource requirements for the operand workloads. |
 | virtualization.resourceRequirements.autoCPULimitNamespaceLabelSelector | object | {} | When set, AutoCPULimitNamespaceLabelSelector will set a CPU limit on virt-launcher for VMIs running inside namespaces that match the label selector. The CPU limit will equal the number of requested vCPUs. This setting does not apply to VMIs with dedicated CPUs. |
@@ -145,7 +146,7 @@ Verify the subcharts for additional settings:
 | virtualization.scratchSpaceStorageClass | string | "" | Override the storage class used for scratch space during transfer operations. The scratch space storage class is determined in the following order: value of scratchSpaceStorageClass, if that doesn't exist, use the default storage class, if there is no default storage class, use the storage class of the DataVolume, if no storage class specified, use no storage class for scratch space |
 | virtualization.storageImport | object | `{"insecureRegistries":[]}` | StorageImport contains configuration for importing containerized data. |
 | virtualization.storageImport.insecureRegistries | list | [] | InsecureRegistries is a list of image registries URLs that are not secured. Setting an insecure registry URL in this list allows pulling images from this registry. |
-| virtualization.tlsSecurityProfile | object | {} | TLSSecurityProfile specifies the settings for TLS connections to be propagated to all kubevirt-hyperconverged components. If unset, the hyperconverged cluster operator will consume the value set on the APIServer CR on OCP/OKD or Intermediate if on vanilla k8s. Note that only Old, Intermediate and Custom profiles are currently supported, and the maximum available MinTLSVersions is VersionTLS12. |
+| virtualization.tlsSecurityProfile | object | {} | TLSSecurityProfile specifies the settings for TLS connections to be propagated to all kubevirt-hyperconverged components. If unset, the hyperconverged cluster operator will consume the value set on the APIServer CR on OCP/OKD or Intermediate if on vanilla k8s. Note that only Old, Intermediate and Custom profiles are currently supported, and the maximum available MinTLSVersions is VersionTLS12. An empty `custom` block is not rendered. Emitting `custom: null` crashes the HCO webhook. |
 | virtualization.tlsSecurityProfile.custom.ciphers | list | [] | ciphers is used to specify the cipher algorithms that are negotiated during the TLS handshake. Operators may remove entries their operands do not support. For example, to use DES-CBC3-SHA |
 | virtualization.tlsSecurityProfile.custom.minTLSVersion | string | "" | minTLSVersion is used to specify the minimal version of the TLS protocol that is negotiated during the TLS handshake. For example, to use TLS VersionTLS10, VersionTLS11, VersionTLS12, VersionTLS13 NOTE: currently the highest minTLSVersion allowed is VersionTLS12 |
 | virtualization.tlsSecurityProfile.type | string | "Intermediate" | type is one of Old, Intermediate, Modern or Custom. Custom provides the ability to specify individual TLS security profile parameters. Allowed values: Old, Intermediate, Modern, Custom |
