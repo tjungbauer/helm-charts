@@ -43,10 +43,22 @@ spec:
     {{- end }}
   {{- end }}
 
-  enableCommonBootImageImport: {{ .enableCommonBootImageImport | default true }}
+  {{- /* Sprig default treats boolean false as empty, so an explicit false must not pass through default. */ -}}
+  {{- if kindIs "bool" .enableCommonBootImageImport }}
+  enableCommonBootImageImport: {{ .enableCommonBootImageImport }}
+  {{- else if eq (toString .enableCommonBootImageImport) "false" }}
+  enableCommonBootImageImport: false
+  {{- else }}
+  enableCommonBootImageImport: true
+  {{- end }}
   deployVmConsoleProxy: {{ .deployVmConsoleProxy | default false }}
   enableApplicationAwareQuota: {{ .enableApplicationAwareQuota | default false }}
-  
+
+  {{- with .networkBinding }}
+  networkBinding:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+
   {{- with .featureGates }}
   featureGates:
     downwardMetrics: {{ .downwardMetrics | default false }}
@@ -167,16 +179,24 @@ spec:
   {{- end }}
 
   {{- with .tlsSecurityProfile }}
+  {{- /* An empty custom map is still truthy. Emitting it renders custom: null and crashes the HCO webhook. */ -}}
+  {{- $tlsCustom := dict }}
+  {{- if kindIs "map" .custom }}
+  {{- $tlsCustom = .custom }}
+  {{- end }}
+  {{- $tlsCiphers := $tlsCustom.ciphers | default (list) }}
+  {{- $tlsMinVersion := $tlsCustom.minTLSVersion | default "" }}
+  {{- if or .type $tlsCiphers $tlsMinVersion }}
   tlsSecurityProfile:
-    {{- with .custom }}
+    {{- if or $tlsCiphers $tlsMinVersion }}
     custom:
-      {{- with .ciphers }}
+      {{- with $tlsCiphers }}
       ciphers:
         {{- range . }}
         - {{ . | quote }}
         {{- end }}
       {{- end }}
-      {{- with .minTLSVersion }}
+      {{- with $tlsMinVersion }}
       minTLSVersion: {{ . | quote }}
       {{- end }}
     {{- end }}
@@ -188,6 +208,7 @@ spec:
     {{- end }}
     type: {{ . | quote }}
     {{- end }}
+  {{- end }}
   {{- end }}
 
   {{- with .applicationAwareConfig }}

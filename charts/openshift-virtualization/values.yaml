@@ -19,6 +19,22 @@ virtualization:
   # @default -- false
   deployOVS: false
 
+  # -- Network binding plugins written to HyperConverged `spec.networkBinding` (v1beta1).
+  # Each key is the binding name a VM interface selects. The value is a KubeVirt InterfaceBindingPlugin:
+  # `sidecarImage`, `networkAttachmentDefinition`, `domainAttachmentType` (`tap` or `managedTap`),
+  # `downwardAPI` (`device-info`), `migration.method` (`link-refresh`), and `computeResourceOverhead`.
+  # An empty object registers the name with no extra plugin settings, for example `linuxBridge: {}`.
+  # @default -- {}
+  networkBinding: {}
+  #  linuxBridge: {}
+  #  custom-binding:
+  #    sidecarImage: quay.io/example/binding:latest
+  #    networkAttachmentDefinition: namespace/nad-name
+  #    domainAttachmentType: managedTap
+  #    downwardAPI: device-info
+  #    migration:
+  #      method: link-refresh
+
   # -- Additional labels to add to the HyperConverged resource
   # @default -- {}
   additionalLabels: {}
@@ -295,6 +311,7 @@ virtualization:
   # If unset, the hyperconverged cluster operator will consume the value set on the APIServer CR on OCP/OKD or Intermediate if on vanilla k8s.
   # Note that only Old, Intermediate and Custom profiles are currently supported, and the maximum available
   # MinTLSVersions is VersionTLS12.
+  # An empty `custom` block is not rendered. Emitting `custom: null` crashes the HCO webhook.
   # @default -- {}
   tlsSecurityProfile:
     custom:

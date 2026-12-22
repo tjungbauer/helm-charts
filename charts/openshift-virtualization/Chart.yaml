@@ -1,7 +1,7 @@
 apiVersion: v2
 name: openshift-virtualization
 description: Configure the operator Openshift Virtualization (HyperConverged and HostPath Provisioner)
-version: 1.0.3
+version: 1.0.4
 home: https://github.com/tjungbauer/helm-charts/tree/main/charts/openshift-virtualization
 icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/ocp-virt-icon.png
 maintainers:
@@ -37,3 +37,9 @@ annotations:
       description: (1.0.3) tpl dependency minimum version raised to ~1.0.31 and Chart.lock refreshed
     - kind: added
       description: (1.0.3) CHANGELOG.md and .helmignore
+    - kind: fixed
+      description: (1.0.4) enableCommonBootImageImport false is no longer replaced by the chart default true
+    - kind: fixed
+      description: (1.0.4) omit tlsSecurityProfile.custom when the profile has no ciphers or minTLSVersion
+    - kind: added
+      description: (1.0.4) render spec.networkBinding for named binding plugins such as linuxBridge

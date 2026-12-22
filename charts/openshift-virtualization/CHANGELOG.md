@@ -20,6 +20,19 @@ All notable changes to the **openshift-virtualization** Helm chart are documente
 
 ---
 
+## [1.0.4] - 2026-12-22
+
+### Added
+
+- render spec.networkBinding for named binding plugins such as linuxBridge
+
+### Fixed
+
+- enableCommonBootImageImport false is no longer replaced by the chart default true
+- omit tlsSecurityProfile.custom when the profile has no ciphers or minTLSVersion
+
+---
+
 ## [1.0.3] - 2026-06-10
 
 ### Added
@@ -58,6 +71,7 @@ All notable changes to the **openshift-virtualization** Helm chart are documente
 
 ---
 
+[1.0.4]: https://github.com/tjungbauer/helm-charts/compare/openshift-virtualization-1.0.3...openshift-virtualization-1.0.4
 [1.0.3]: https://github.com/tjungbauer/helm-charts/compare/openshift-virtualization-1.0.2...openshift-virtualization-1.0.3
 [1.0.2]: https://github.com/tjungbauer/helm-charts/compare/openshift-virtualization-1.0.1...openshift-virtualization-1.0.2
 [1.0.1]: https://github.com/tjungbauer/helm-charts/compare/openshift-virtualization-1.0.0...openshift-virtualization-1.0.1
