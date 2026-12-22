@@ -1,7 +1,7 @@
 apiVersion: v2
 name: helper-lokistack
 description: The only purpose of this helper chart is to provide a template for the LokiStack Custom Resource, so it must not be re-defined for multiple services.
-version: 1.0.25
+version: 1.0.26
 home: https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-lokistack
 icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/loki.png
 maintainers:
@@ -52,3 +52,7 @@ annotations:
       description: (1.0.24) LokiStack uses tpl.argocdMetadata for Argo CD annotations (sync-wave, sync-options) and tpl.additionalLabels for additional labels, added CHANGELOG.md
     - kind: fixed
       description: (1.0.25) - fixed selector value in LokiStack template
+    - kind: added
+      description: (1.0.26) render spec.rules and global and per-tenant ingestion limits
+    - kind: fixed
+      description: (1.0.26) omit tenant retention when only ingestion limits are set

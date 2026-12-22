@@ -27,6 +27,12 @@
 
 # limits:
 #   global:
+#     # -- Global ingestion limits. Rates are megabytes. Same fields as the per-tenant ingestion block.
+#     # @default -- {}
+#     ingestion: {}
+#     #   ingestionRate: 4
+#     #   ingestionBurstSize: 6
+#
 #     # -- This is for log streams only, not the retention of the object store. Data retention must be configured on the bucket.
 #     # @default -- 7
 #     retention_days: 7
@@ -48,6 +54,11 @@
 #     # -- Type Application
 #     # @default -- N/A
 #     application:
+#       # -- Per-tenant ingestion limits. Rates are megabytes.
+#       # @default -- {}
+#       ingestion: {}
+#       #   ingestionRate: 8
+#       #   ingestionBurstSize: 16
 #       # -- Set retention time for application logs
 #       # @default -- none
 #       retention:
@@ -158,6 +169,19 @@
 #   # @default -- None
 #   ruleSet: None
 
+# # -- Loki alerting and recording rules (`spec.rules`).
+# # enabled turns the ruler on. selector selects AlertingRule and RecordingRule objects.
+# # namespaceSelector selects the namespaces that hold those objects. When it is omitted, only the LokiStack namespace is used.
+# # @default -- {}
+# rules:
+#   enabled: true
+#   selector:
+#     matchLabels:
+#       openshift.io/cluster-monitoring: "true"
+#   namespaceSelector:
+#     matchLabels:
+#       openshift.io/cluster-monitoring: "true"
+#
 # # -- Control pod placement for LokiStack components. You can define a list of tolerations for the following components:
 # # compactor, distributer, gateway, indexGateway, ingester, querier, queryFrontend, ruler
 # podPlacements: {}

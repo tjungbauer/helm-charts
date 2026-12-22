@@ -4,6 +4,18 @@ All notable changes to the **helper-lokistack** Helm chart are documented in thi
 
 ---
 
+## [1.0.26] - 2026-12-22
+
+### Added
+
+- render spec.rules and global and per-tenant ingestion limits
+
+### Fixed
+
+- omit tenant retention when only ingestion limits are set
+
+---
+
 ## [1.0.25] - 2026-06-16
 
 ### Fixed
@@ -64,8 +76,9 @@ All notable changes to the **helper-lokistack** Helm chart are documented in thi
 
 ---
 
+[1.0.26]: https://github.com/tjungbauer/helm-charts/compare/helper-lokistack-1.0.25...helper-lokistack-1.0.26
 [1.0.25]: https://github.com/tjungbauer/helm-charts/compare/helper-lokistack-1.0.24...helper-lokistack-1.0.25
 [1.0.24]: https://github.com/tjungbauer/helm-charts/compare/helper-lokistack-1.0.23...helper-lokistack-1.0.24
 [1.0.23]: https://github.com/tjungbauer/helm-charts/compare/helper-lokistack-1.0.22...helper-lokistack-1.0.23
-[1.0.22]: https://github.com/tjungbauer/helm-charts/compare/helper-lokistack-1.0.21...helper-lokistack-1.0.22
-[1.0.0]: https://github.com/tjungbauer/helm-charts/tree/helper-lokistack-1.0.0/charts/helper-lokistack
+[1.0.22]: https://github.com/tjungbauer/helm-charts/compare/helper-lokistack-1.0.0...helper-lokistack-1.0.22
+[1.0.0]: https://github.com/tjungbauer/helm-charts/compare/helper-lokistack-1.0.26...helper-lokistack-1.0.0

@@ -24,6 +24,11 @@ spec:
   limits:
     {{- if .limits.global }}
     global:
+      {{- with .limits.global.ingestion }}
+      ingestion:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if or .limits.global.retention_days .limits.global.streams }}
       retention:
         {{- if .limits.global.retention_days }}
         days: {{ .limits.global.retention_days | default "7" }}
@@ -36,16 +41,20 @@ spec:
             selector: {{ .selector }}
           {{- end }}
         {{- end }}
+      {{- end }}
     {{- end }}
 
     {{- if .limits.tenants }}
     tenants:
       {{- if .limits.tenants.application }}
       application:
+        {{- with .limits.tenants.application.ingestion }}
+        ingestion:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- if .limits.tenants.application.retention }}
         retention:
-          {{- if .limits.tenants.application.retention }}
           days: {{ .limits.tenants.application.retention.days | default "7" }}
-         {{- end }}
           {{- if .limits.tenants.application.retention.streams }}
           streams:
             {{- range .limits.tenants.application.retention.streams }}
@@ -55,13 +64,17 @@ spec:
             {{- end }}
           {{- end }}
         {{- end }}
+      {{- end }}
 
       {{- if .limits.tenants.infrastructure }}
       infrastructure:
+        {{- with .limits.tenants.infrastructure.ingestion }}
+        ingestion:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- if .limits.tenants.infrastructure.retention }}
         retention:
-          {{- if .limits.tenants.infrastructure.retention }}
           days: {{ .limits.tenants.infrastructure.retention.days | default "7" }}
-         {{- end }}
           {{- if .limits.tenants.infrastructure.retention.streams }}
           streams:
             {{- range .limits.tenants.infrastructure.retention.streams }}
@@ -71,13 +84,17 @@ spec:
             {{- end }}
           {{- end }}
         {{- end }}
+      {{- end }}
 
       {{- if .limits.tenants.audit }}
       audit:
+        {{- with .limits.tenants.audit.ingestion }}
+        ingestion:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- if .limits.tenants.audit.retention }}
         retention:
-          {{- if .limits.tenants.audit.retention }}
           days: {{ .limits.tenants.audit.retention.days | default "7" }}
-         {{- end }}
           {{- if .limits.tenants.audit.retention.streams }}
           streams:
             {{- range .limits.tenants.audit.retention.streams }}
@@ -87,6 +104,7 @@ spec:
             {{- end }}
           {{- end }}
         {{- end }}
+      {{- end }}
 
     {{- end }}
 
@@ -124,6 +142,23 @@ spec:
         - {{ . }}
         {{- end }}
     {{- end }}
+
+  {{- with .rules }}
+  rules:
+    {{- if kindIs "bool" .enabled }}
+    enabled: {{ .enabled }}
+    {{- else }}
+    enabled: false
+    {{- end }}
+    {{- with .selector }}
+    selector:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .namespaceSelector }}
+    namespaceSelector:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+  {{- end }}
 
   {{- if .podPlacements }}
   template:
