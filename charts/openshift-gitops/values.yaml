@@ -1,6 +1,37 @@
 ---
 hostname: &hostname gitops.apps.prod.ocp.cluster
 
+# Placement for the default Argo CD instance only.
+# The operator creates GitopsService/cluster. These fields overwrite nodePlacement
+# on the ArgoCD named openshift-gitops in the namespace openshift-gitops.
+gitopsService:
+  # -- Manage GitopsService/cluster. Only rendered when this release also enables the default instance openshift-gitops in namespace openshift-gitops.
+  # Other Argo CD instances keep using nodeSelector and tolerations.
+  # @default -- false
+  enabled: false
+
+  # -- Schedule the default openshift-gitops workloads onto nodes labelled node-role.kubernetes.io/infra.
+  # @default -- false
+  runOnInfra: false
+
+  # -- Node selector for the default openshift-gitops workloads. Use the key/value form or a label map.
+  # @default -- empty
+  nodeSelector: {}
+  #  key: node-role.kubernetes.io/infra
+  #  value: ""
+
+  # -- Tolerations for the default openshift-gitops workloads. Required when the infrastructure nodes are tainted.
+  # @default -- empty
+  tolerations: []
+  #  - effect: NoSchedule
+  #    key: infra
+  #    operator: Equal
+  #    value: reserved
+  #  - effect: NoExecute
+  #    key: infra
+  #    operator: Equal
+  #    value: reserved
+
 # One or multiple GitOps instances can be created.
 gitopsinstances:
   # -- Instance "gitops_application" that is created.
@@ -480,13 +511,16 @@ gitopsinstances:
         # @default -- empty
         claims: []
 
-    # -- NodePlacement ... Define nodeSelector for Argo CD Pods.
+    # -- Node selector for this Argo CD instance (spec.nodePlacement).
+    # For the default instance openshift-gitops in namespace openshift-gitops, set gitopsService instead. GitopsService overwrites nodePlacement on that instance.
     # @default -- empty
     nodeSelector: {}
     #  key: node-role.kubernetes.io/infra
     #  value: ""
 
-    # -- Nodeplacement ... Define tolerators for Argo CD Pods.
+    # -- Tolerations for this Argo CD instance (spec.nodePlacement).
+    # For the default instance openshift-gitops in namespace openshift-gitops, set gitopsService instead. GitopsService overwrites nodePlacement on that instance.
+    # @default -- empty
     tolerations: {}
     #  - effect: NoSchedule
     #    key: infra

@@ -20,6 +20,14 @@ All notable changes to the **openshift-gitops** Helm chart are documented in thi
 
 ---
 
+## [1.1.20] - 2026-12-22
+
+### Added
+
+- Optional GitopsService for infra placement of the default openshift-gitops instance only
+
+---
+
 ## [1.1.19] - 2026-12-06
 
 ### Added
@@ -155,6 +163,8 @@ All notable changes to the **openshift-gitops** Helm chart are documented in thi
 
 See `Chart.yaml` `artifacthub.io/changes` for history before CHANGELOG.md was introduced.
 
+[1.1.20]: https://github.com/tjungbauer/helm-charts/compare/openshift-gitops-1.1.19...openshift-gitops-1.1.20
+[1.1.19]: https://github.com/tjungbauer/helm-charts/compare/openshift-gitops-1.1.18...openshift-gitops-1.1.19
 [1.1.18]: https://github.com/tjungbauer/helm-charts/compare/openshift-gitops-1.1.17...openshift-gitops-1.1.18
 [1.1.17]: https://github.com/tjungbauer/helm-charts/compare/openshift-gitops-1.1.15...openshift-gitops-1.1.17
 [1.1.15]: https://github.com/tjungbauer/helm-charts/compare/openshift-gitops-1.1.14...openshift-gitops-1.1.15

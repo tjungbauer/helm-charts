@@ -13,6 +13,8 @@ However, for the first instance, a simple shell script is used: https://github.c
 This first instance typically deploys the Operator itself as well. Thus the dependency on helper-operator subchart. 
 Any further instance does not need to deploy the Operator and can simply configure the new Argo CD instance.
 
+`gitopsService` manages the cluster-scoped `GitopsService` named `cluster`. The operator applies `runOnInfra`, `nodeSelector`, and `tolerations` only to the default Argo CD instance `openshift-gitops` in the namespace `openshift-gitops`. Enable it in the release that also enables that instance. Every other instance keeps using `nodeSelector` and `tolerations`, which the chart writes to `spec.nodePlacement`. When `gitopsService.enabled` is true, the chart omits `spec.nodePlacement` on the default instance so the operator can set it from `GitopsService`.
+
 {{ template "doc.maintainer_and_sources" . }}
 
 ## Parameters

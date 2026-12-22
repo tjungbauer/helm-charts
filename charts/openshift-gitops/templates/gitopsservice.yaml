@@ -1,0 +1,37 @@
+{{- $gitopsService := .Values.gitopsService | default dict }}
+{{- if include "tpl.isEnabled" (index $gitopsService "enabled") }}
+{{- $defaultInstance := dict }}
+{{- range $key, $value := .Values.gitopsinstances }}
+{{- $instanceName := $key | replace "_" "-" }}
+{{- if and (include "tpl.isEnabled" $value.enabled) (eq $instanceName "openshift-gitops") (eq ($value.namespace | toString) "openshift-gitops") }}
+{{- $defaultInstance = $value }}
+{{- end }}
+{{- end }}
+{{- if not $defaultInstance }}
+{{- fail "gitopsService.enabled applies only to the default Argo CD instance. Enable an instance named openshift-gitops in the namespace openshift-gitops." }}
+{{- end }}
+---
+apiVersion: pipelines.openshift.io/v1alpha1
+kind: GitopsService
+metadata:
+  name: cluster
+  labels:
+    {{- include "tpl.labels" . | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ $defaultInstance.syncwave | default "10" | quote }}
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  {{- if kindIs "bool" $gitopsService.runOnInfra }}
+  runOnInfra: {{ $gitopsService.runOnInfra }}
+  {{- else if eq ($gitopsService.runOnInfra | toString | lower) "true" }}
+  runOnInfra: true
+  {{- else }}
+  runOnInfra: false
+  {{- end }}
+  {{- if $gitopsService.nodeSelector }}
+  {{- include "tpl.nodeSelector" $gitopsService | trim | nindent 2 }}
+  {{- end }}
+  {{- if $gitopsService.tolerations }}
+  {{- include "tpl.tolerations" $gitopsService.tolerations | trim | nindent 2 }}
+  {{- end }}
+{{- end }}

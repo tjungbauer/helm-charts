@@ -26,6 +26,14 @@ spec:
   {{- if include "tpl.isEnabled" $value.generic_config.disableAdmin }}
   disableAdmin: true
   {{- end }}
+  {{- $instanceName := $key | replace "_" "-" }}
+  {{- $isDefaultInstance := and (eq $instanceName "openshift-gitops") (eq ($value.namespace | toString) "openshift-gitops") }}
+  {{- $gitopsService := $.Values.gitopsService | default dict }}
+  {{- $manageDefaultPlacement := and $isDefaultInstance (include "tpl.isEnabled" (index $gitopsService "enabled")) }}
+  {{- if and $manageDefaultPlacement (or $value.nodeSelector $value.tolerations) }}
+  {{- fail (printf "Instance %s is the default Argo CD instance. Set nodeSelector and tolerations on gitopsService. GitopsService overwrites spec.nodePlacement on this instance." $instanceName) }}
+  {{- end }}
+  {{- if not $manageDefaultPlacement }}
   {{- /* Set tolerations */}}
   nodePlacement:
 
@@ -36,6 +44,7 @@ spec:
     {{- if $value.tolerations }}
 {{ include "tpl.tolerations" $value.tolerations | indent 4 }}
     {{- end }}
+  {{- end }}
   server:
     {{- if $value.server.host }}
     host: {{ $value.server.host }}
