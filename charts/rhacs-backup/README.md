@@ -7,7 +7,7 @@
   [![Lint and Test Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml)
   [![Release Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml)
 
-  ![Version: 1.0.7](https://img.shields.io/badge/Version-1.0.7-informational?style=flat-square)
+  ![Version: 1.0.8](https://img.shields.io/badge/Version-1.0.8-informational?style=flat-square)
 
  
 
@@ -60,13 +60,27 @@ Source code: https://github.com/tjungbauer/helm-charts/tree/main/charts/rhacs-ba
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | backup_storage_size | string | `"100Gi"` |  |
+| cronjob.activeDeadlineSeconds | int | 3600 | Max runtime of one backup job in seconds. Kubernetes kills the job afterwards. roxctl central backup --timeout uses the same value. |
 | cronjob.annotations | object | {} | Custom annotations that shall be applied to the Cronjob Add required key-value pairs as needed |
-| cronjob.image | string | registry.redhat.io/openshift4/ose-cli | Image to use for the CronJob |
+| cronjob.backoffLimit | int | 1 | Retries of a failed job; every retry writes a full backup |
+| cronjob.caCert.configMap | string | "" | Name of an existing ConfigMap. Used instead of secret when set. |
+| cronjob.caCert.defaultMode | string | none | File mode for the mounted keys, as a decimal (420 = 0644). Omitted when empty. |
+| cronjob.caCert.file | string | ca.pem | File name of the CA certificate inside the mount. The backup command reads mountPath/file. |
+| cronjob.caCert.items | list | [] | Optional key-to-path mappings. Omitted when empty. |
+| cronjob.caCert.mountPath | string | /etc/central-ca | Mount path inside the backup container. |
+| cronjob.caCert.name | string | ca-cert | Volume name. Must match the volumeMount. |
+| cronjob.caCert.secret | string | "" | Name of an existing Secret. Used when configMap is empty. |
+| cronjob.concurrencyPolicy | string | Forbid | Concurrency policy for the CronJob |
+| cronjob.failedJobsHistoryLimit | int | 3 | Failed jobs history limit |
+| cronjob.image | string | registry.redhat.io/openshift4/ose-cli | Image to use for the CronJob ubi9/ubi 9.9-1797496107 (manifest list digest); provides bash, curl, coreutils, findutils, python3 |
 | cronjob.name | string | acs-backup | Name of the CronJob |
 | cronjob.namespace | string | stackrox | Namespace of the CronJob |
 | cronjob.nfs_mountpath | string | `"/acs-backup"` | mount point inside the cronjob pod |
 | cronjob.retention | int | `30` |  |
 | cronjob.schedule | string | `"0 4 * * *"` | Schedule of the Cronjob, for example: daily at 4am |
+| cronjob.securityContext | object | {} | Container securityContext for the backup container. Omitted entirely when empty. Only keys you set are rendered. Use runAsUser when the backup volume is owned by a fixed UID. Allowed keys include runAsUser, runAsGroup, runAsNonRoot, allowPrivilegeEscalation, capabilities and seccompProfile. |
+| cronjob.startingDeadlineSeconds | int | 3600 | Seconds after the scheduled time in which a missed run may still start |
+| cronjob.successfulJobsHistoryLimit | int | 3 | Successful jobs history limit |
 | cronjob.syncwave | int | 5 | Syncwave for the CronJob |
 | enabled | bool | false | Enable ACS backup. |
 | name | string | `"acs-backup"` |  |
@@ -75,10 +89,10 @@ Source code: https://github.com/tjungbauer/helm-charts/tree/main/charts/rhacs-ba
 | pv.annotations | object | {} | Custom annotations that shall be applied to the PV Add required key-value pairs as needed |
 | pv.enabled | bool | false | Enable PV creation? |
 | pv.name | string | acs-backup | Nmae of the PV |
-| pv.path | string | `"<path>"` | Path of the NFS share for example |
-| pv.server | string | `"<ip-address>"` | Server address of the NFS share for example |
+| pv.path | string | `"/export/acs-backup"` | Path of the NFS share for example |
+| pv.server | string | `"nfs.example.com"` | Server address of the NFS share for example |
 | pv.size | string | 100Gi | Size of the Storage |
-| pv.storageClass | string | `""` | StorageClass must be provided as empty value here, since NFS mount is not provided as storageclass. |
+| pv.storageClass | string | `"example-nfs"` | StorageClass must be provided as empty value here, since NFS mount is not provided as storageclass. |
 | pv.syncwave | int | 2 | Syncwave for the PV |
 | pvc.accessMode | string | ReadWriteOnce | using RWO accessMode, which is usually sufficient |
 | pvc.annotations | object | {} | Custom annotations that shall be applied to the PVC Add required key-value pairs as needed |
@@ -87,6 +101,7 @@ Source code: https://github.com/tjungbauer/helm-charts/tree/main/charts/rhacs-ba
 | pvc.size | string | 100Gi | Size of the Storage |
 | pvc.storageClass | string | N/A | StorageClass must be provided as empty value here, since NFS mount is not provided as storageclass. |
 | pvc.syncwave | int | 5 | Syncwave for the PVC |
+| pvc.volumeName | string | '' | Name of the PV |
 | serviceAccount.create | bool | false | Create service account or not |
 | serviceAccount.name | string | default | ServiceAccount to run the backup |
 
@@ -110,6 +125,31 @@ cronjob:
   schedule: "0 4 * * *"
   retention: 30
   nfs_mountpath: /acs-backup
+  concurrencyPolicy: Forbid
+  activeDeadlineSeconds: 3600
+  backoffLimit: 1
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  # Optional. Omitted when empty. Set runAsUser to the UID that owns the backup volume.
+  securityContext: {}
+  # securityContext:
+  #   runAsUser: 1000
+  #   runAsNonRoot: true
+  #   allowPrivilegeEscalation: false
+  #   capabilities:
+  #     drop:
+  #       - ALL
+  #   seccompProfile:
+  #     type: RuntimeDefault
+  # Optional CA for TLS verification. The volume is omitted when configMap and secret are empty.
+  # The certificate file inside the mount must be named ca.pem, or set file.
+  caCert:
+    configMap: ""
+    secret: ""
+    name: ca-cert
+    mountPath: /etc/central-ca
+    file: ca.pem
 
 # Settings for the PVC
 pvc:
