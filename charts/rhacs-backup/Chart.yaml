@@ -1,7 +1,7 @@
 apiVersion: v2
 name: rhacs-backup
 description: Chart to create a CronJoc to backup Advanced Cluster Security for Kubernetes to a PerstistentVolume.
-version: 1.0.8
+version: 1.0.9
 home: https://github.com/tjungbauer/helm-charts/tree/main/charts/rhacs-backup
 icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/backup.png
 dependencies:
@@ -43,3 +43,5 @@ annotations:
       description: (1.0.8) PersistentVolume renders storageClassName from pv.storageClass
     - kind: changed
       description: (1.0.8) CronJob image is taken from values; the default image is a pinned UBI9 digest
+    - kind: fixed
+      description: (1.0.9) Append port 443 when rox_endpoint has no port, which current roxctl requires

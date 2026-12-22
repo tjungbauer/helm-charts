@@ -20,9 +20,23 @@ jobs:
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Install Helm Plugin helm-repo-htlm
+    - name: Install Helm Plugin helm-repo-html
       run: |
-        helm plugin install https://github.com/halkeye/helm-repo-html --verify=false
+        # The upstream install hook calls api.github.com without a token and
+        # leaves the download URL empty when that shared rate limit is exhausted.
+        set -euo pipefail
+        version=v0.2.1
+        case "$(uname -m)" in
+          x86_64) arch=x86_64 ;;
+          aarch64|arm64) arch=arm64 ;;
+          *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
+        esac
+        plugin_dir="$(helm env HELM_PLUGINS)/helm-repo-html"
+        mkdir -p "$plugin_dir"
+        curl -fsSL -o /tmp/helm-repo-html.tgz \
+          "https://github.com/halkeye/helm-repo-html/releases/download/${version}/helm-repo-html_Linux_${arch}.tar.gz"
+        tar -xzf /tmp/helm-repo-html.tgz -C "$plugin_dir"
+        helm plugin list | grep -q 'repo-html'
 
     - name: Create Frontpage
       run: |

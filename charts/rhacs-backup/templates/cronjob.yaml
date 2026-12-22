@@ -79,7 +79,20 @@ spec:
                   ROX_ENDPOINT="$(tr -d '[:space:]' < /etc/rox-secret/rox_endpoint)"
                   [ -n "$ROX_API_TOKEN" ] || fail "rox_token in secret rox-backup is empty"
                   [ -n "$ROX_ENDPOINT" ] || fail "rox_endpoint in secret rox-backup is empty"
+                  # roxctl requires host:port. curl implies 443 for https; roxctl does not.
+                  ROX_ENDPOINT="${ROX_ENDPOINT#http://}"
+                  ROX_ENDPOINT="${ROX_ENDPOINT#https://}"
+                  ROX_ENDPOINT="${ROX_ENDPOINT%%/*}"
+                  [ -n "$ROX_ENDPOINT" ] || fail "rox_endpoint in secret rox-backup has no host"
+                  case "$ROX_ENDPOINT" in
+                    *:*) ;;
+                    *)
+                      log "rox_endpoint has no port; using ${ROX_ENDPOINT}:443"
+                      ROX_ENDPOINT="${ROX_ENDPOINT}:443"
+                      ;;
+                  esac
                   export ROX_API_TOKEN ROX_ENDPOINT
+                  log "Central endpoint ${ROX_ENDPOINT}"
 
                   log "Checking backup directories"
                   for dir in "$BACKUP_DIR" "$SECRETS_DIR"; do
