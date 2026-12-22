@@ -17,7 +17,7 @@ rules:
      - "nodes"
      - namespaces
   verbs: ["get", "list"]
-# Used to resolve cronjob.clusterName when not set explicitly
+# Fallback folder name when cronjob.clusterName is empty and the console URL cannot be read
 - apiGroups: ["config.openshift.io"]
   resources:
      - infrastructures

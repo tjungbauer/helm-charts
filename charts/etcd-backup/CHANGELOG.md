@@ -20,6 +20,18 @@ All notable changes to the **etcd-backup** Helm chart are documented in this fil
 
 ---
 
+## [1.0.17] - 2026-12-22
+
+### Changed
+
+- Remove hardcoded openshift.io/prometheus-rule-evaluation-scope from PrometheusRule
+
+### Fixed
+
+- When cronjob.clusterName is empty, use the console URL cluster name again and fall back to infrastructureName only if that URL cannot be read
+
+---
+
 ## [1.0.16] - 2026-12-15
 
 ### Added
@@ -87,6 +99,7 @@ All notable changes to the **etcd-backup** Helm chart are documented in this fil
 
 ---
 
+[1.0.17]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.16...etcd-backup-1.0.17
 [1.0.16]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.14...etcd-backup-1.0.16
 [1.0.14]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.13...etcd-backup-1.0.14
 [1.0.13]: https://github.com/tjungbauer/helm-charts/compare/etcd-backup-1.0.12...etcd-backup-1.0.13

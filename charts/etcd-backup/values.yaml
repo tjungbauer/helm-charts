@@ -74,7 +74,9 @@ cronjob:
   # @default -- /etcd-backup
   mountpath: /etcd-backup
 
-  # -- Optional folder name under mountpath. If empty, uses Infrastructure.status.infrastructureName.
+  # -- Folder name under mountpath. Set this to pin the directory across upgrades.
+  # When empty, the CronJob uses the cluster name from the console URL (the name used before 1.0.16).
+  # Infrastructure.status.infrastructureName is only a fallback. That name has a suffix, so it creates a new directory and retention no longer deletes the previous one.
   # @default -- ""
   clusterName: ""
 

@@ -1,7 +1,7 @@
 apiVersion: v2
 name: etcd-backup
 description: Create a CronJob that performs ETCD Backup and stores the backup to a PV.
-version: 1.0.16
+version: 1.0.17
 home: https://github.com/tjungbauer/helm-charts/tree/main/charts/etcd-backup
 icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/backup.png
 maintainers:
@@ -49,3 +49,7 @@ annotations:
       description: (1.0.16) Key-pruner fails on errors, only patches secrets pending deletion longer than retention, Role get/list/patch, RoleBinding uses rolename
     - kind: added
       description: (1.0.16) Key-pruner skipped-key reporting, optional failOnMaxSkipped, optional PrometheusRule alerts
+    - kind: changed
+      description: (1.0.17) Remove hardcoded openshift.io/prometheus-rule-evaluation-scope from PrometheusRule
+    - kind: fixed
+      description: (1.0.17) When cronjob.clusterName is empty, use the console URL cluster name again and fall back to infrastructureName only if that URL cannot be read

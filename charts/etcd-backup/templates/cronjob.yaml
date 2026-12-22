@@ -64,9 +64,17 @@ spec:
                   {{- if .Values.cronjob.clusterName }}
                   local_cluster="{{ .Values.cronjob.clusterName }}"
                   {{- else }}
-                  local_cluster="$(oc get infrastructures.config.openshift.io cluster -o jsonpath='{.status.infrastructureName}' 2>/dev/null || true)"
+                  # Same folder name as before 1.0.16: third label of the console URL
+                  # (https://console-openshift-console.apps.<name>.<base domain>).
+                  # infrastructureName adds a suffix and would start a new directory, so retention
+                  # would stop deleting the previous folder. Use it only when the console URL is unusable.
+                  console_url="$(oc whoami --show-console 2>/dev/null || true)"
+                  local_cluster="$(printf '%s\n' "${console_url}" | awk -F. '{print $3}')"
                   if [[ -z "${local_cluster}" ]]; then
-                    printf "Could not determine the cluster name from Infrastructure; set cronjob.clusterName\n" >&2
+                    local_cluster="$(oc get infrastructures.config.openshift.io cluster -o jsonpath='{.status.infrastructureName}' 2>/dev/null || true)"
+                  fi
+                  if [[ -z "${local_cluster}" ]]; then
+                    printf "Could not determine the backup folder name from the console URL or Infrastructure; set cronjob.clusterName\n" >&2
                     exit 1
                   fi
                   {{- end }}
