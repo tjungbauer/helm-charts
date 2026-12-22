@@ -1,8 +1,78 @@
 {
-  "generated": "2026-12-22T10:52:48.223749Z",
+  "generated": "2026-12-22T11:10:46.965525Z",
   "repository": "https://github.com/tjungbauer/helm-charts",
   "charts_url": "https://charts.stderr.at/",
   "charts": [
+    {
+      "name": "helper-lokistack",
+      "version": "1.0.26",
+      "description": "The only purpose of this helper chart is to provide a template for the LokiStack Custom Resource, so it must not be re-defined for multiple services.",
+      "home": "https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-lokistack",
+      "icon": "https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/loki.png",
+      "lastModified": "2026-12-22T12:07:49+01:00",
+      "changes": [
+        {
+          "kind": "added",
+          "description": "initial release"
+        },
+        {
+          "kind": "added",
+          "description": "finalizing README and added possibility to configure culster-admin list and retention"
+        },
+        {
+          "kind": "fixed",
+          "description": "fixed value .size to .storage.size"
+        },
+        {
+          "kind": "added",
+          "description": "added dependency tp tpl library"
+        },
+        {
+          "kind": "added",
+          "description": "using global template to build tolerations"
+        },
+        {
+          "kind": "fixed",
+          "description": "changed default schema"
+        },
+        {
+          "kind": "added",
+          "description": "possibility to configure the CA configmap"
+        },
+        {
+          "kind": "added",
+          "description": "added possibility to configure nodeSelector for LokiStack components."
+        },
+        {
+          "kind": "added",
+          "description": "added possibility to configure network policy ruleset"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.22) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email"
+        },
+        {
+          "kind": "fixed",
+          "description": "(1.0.23) - fixed indentation in LokiStack template and podplacement section (PR 82 - spre4dy)"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.24) LokiStack uses tpl.argocdMetadata for Argo CD annotations (sync-wave, sync-options) and tpl.additionalLabels for additional labels, added CHANGELOG.md"
+        },
+        {
+          "kind": "fixed",
+          "description": "(1.0.25) - fixed selector value in LokiStack template"
+        },
+        {
+          "kind": "added",
+          "description": "(1.0.26) render spec.rules and global and per-tenant ingestion limits"
+        },
+        {
+          "kind": "fixed",
+          "description": "(1.0.26) omit tenant retention when only ingestion limits are set"
+        }
+      ]
+    },
     {
       "name": "openshift-virtualization",
       "version": "1.0.4",
