@@ -7,7 +7,7 @@
   [![Lint and Test Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml)
   [![Release Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml)
 
-  ![Version: 1.0.8](https://img.shields.io/badge/Version-1.0.8-informational?style=flat-square)
+  ![Version: 1.0.9](https://img.shields.io/badge/Version-1.0.9-informational?style=flat-square)
 
  
 
@@ -27,7 +27,7 @@ Verify the official documentation: https://docs.openshift.com/acs/4.6/backup_and
 To authenticate against ACS a token with *ADMIN* permissions must be created. This token must be stored in a Kubernetes Secret called rox-backup with the keys:
 
 1. rox_token: Token that is created
-2. rox_endpoint: Endpoint of ACS (without https://, but with the port 443)
+2. rox_endpoint: Central hostname, without a scheme. A port is optional. When it is omitted, the job uses port 443. Current `roxctl` requires `host:port`.
 
 ## Dependencies
 
