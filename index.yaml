@@ -33650,6 +33650,56 @@ entries:
           description: (1.0.6) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email
         - kind: changed
           description: (1.0.7) - enabled guards use tpl.isEnabled; bump tpl to ~1.0.31; CHANGELOG.md
+        - kind: changed
+          description: (1.0.8) Backup job fails on error, writes postgres_db_<timestamp>.sql.zip and secrets/<timestamp>/, and deletes only those new files
+        - kind: added
+          description: (1.0.8) Optional container securityContext and optional CA volume for TLS verification
+        - kind: added
+          description: (1.0.8) CronJob concurrency policy, deadlines, history limits, and backoff limit
+        - kind: fixed
+          description: (1.0.8) PersistentVolume renders storageClassName from pv.storageClass
+        - kind: changed
+          description: (1.0.8) CronJob image is taken from values; the default image is a pinned UBI9 digest
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/signKey: |
+        fingerprint: B677CB52F8358FA091044E375D24D6846DBA8F8A
+        url: https://keys.openpgp.org/vks/v1/by-fingerprint/B677CB52F8358FA091044E375D24D6846DBA8F8A
+    apiVersion: v2
+    created: "2026-12-22T10:08:26.270245574Z"
+    dependencies:
+    - name: tpl
+      repository: https://charts.stderr.at/
+      version: ~1.0.31
+    description: Chart to create a CronJoc to backup Advanced Cluster Security for
+      Kubernetes to a PerstistentVolume.
+    digest: 4f267570241610fedea9aa1f971db2828ddcc8e0827ecfd99172c6fa2862e0cf
+    home: https://github.com/tjungbauer/helm-charts/tree/main/charts/rhacs-backup
+    icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/backup.png
+    keywords:
+    - acs
+    - security
+    - backup
+    maintainers:
+    - email: dev@stdin.at
+      name: tjungbauer
+      url: https://blog.stderr.at/
+    name: rhacs-backup
+    sources:
+    - https://github.com/tjungbauer/helm-charts
+    - https://charts.stderr.at/
+    - https://github.com/tjungbauer/openshift-clusterconfig-gitops
+    urls:
+    - https://github.com/tjungbauer/helm-charts/releases/download/rhacs-backup-1.0.8/rhacs-backup-1.0.8.tgz
+    version: 1.0.8
+  - annotations:
+      artifacthub.io/category: security
+      artifacthub.io/changes: |
+        - kind: added
+          description: Initial release
+        - kind: changed
+          description: (1.0.6) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email
+        - kind: changed
+          description: (1.0.7) - enabled guards use tpl.isEnabled; bump tpl to ~1.0.31; CHANGELOG.md
       artifacthub.io/license: Apache-2.0
       artifacthub.io/signKey: |
         fingerprint: B677CB52F8358FA091044E375D24D6846DBA8F8A
@@ -41595,4 +41645,4 @@ entries:
     urls:
     - https://github.com/tjungbauer/helm-charts/releases/download/update-clusterversion-1.0.0/update-clusterversion-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-15T10:44:17.686754475Z"
+generated: "2026-12-22T10:08:26.271323842Z"
