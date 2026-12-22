@@ -7,7 +7,7 @@
   [![Lint and Test Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml)
   [![Release Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml)
 
-  ![Version: 1.0.25](https://img.shields.io/badge/Version-1.0.25-informational?style=flat-square)
+  ![Version: 1.0.26](https://img.shields.io/badge/Version-1.0.26-informational?style=flat-square)
 
  
 
@@ -51,18 +51,22 @@ Source code: https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-l
 | additionalLabels | object | {} | Additional labels on the LokiStack resource. |
 | admin_groups | list | none | AdminGroups defines a list of groups, whose members are considered to have admin-privileges by the Loki Operator. Setting this to an empty array disables admin groups. By default the following groups are considered admin-groups: - system:cluster-admins - cluster-admin - dedicated-admin |
 | enabled | bool | false | Enable or disable LokiStack configuration |
+| limits.global.ingestion | object | {} | Global ingestion limits. Rates are megabytes. Same fields as the per-tenant ingestion block. |
 | limits.global.retention_days | int | 7 | This is for log streams only, not the retention of the object store. Data retention must be configured on the bucket. |
 | limits.global.streams | list | N/A | Sets retention policy for all log streams. Note: This field does not impact the retention period for stored logs in object storage. Be sure to keep the correct syntax to the selector |
 | limits.tenants | object | N/A | Sets retention policy by tenant. Valid tenant types are application, audit, and infrastructure. |
 | limits.tenants.application | object | N/A | Type Application |
+| limits.tenants.application.ingestion | object | {} | Per-tenant ingestion limits. Rates are megabytes. Fields: ingestionRate, ingestionBurstSize, maxLabelNameLength, maxLabelValueLength, maxLabelNamesPerSeries, maxGlobalStreamsPerTenant, maxLineSize, perStreamDesiredRate, perStreamRateLimit, perStreamRateLimitBurst. |
 | limits.tenants.application.retention | object | none | Set retention time for application logs |
 | limits.tenants.application.retention.streams | list | N/A | Set specific streams for the applications logs |
 | limits.tenants.application.retention.streams[0] | object | `{"days":4,"selector":"'{kubernetes_namespace_name=~\"test.+\"}'"}` | Retention time for the selector namespace =~test. Be sure to keep the correct syntax to the selector |
 | limits.tenants.audit | object | N/A | Type Audit |
+| limits.tenants.audit.ingestion | object | {} | Per-tenant ingestion limits. Same fields as application.ingestion. |
 | limits.tenants.audit.retention | object | none | Set retention time for audit logs |
 | limits.tenants.audit.retention.streams | list | N/A | Set specific streams for the audit logs |
 | limits.tenants.audit.retention.streams[0] | object | `{"days":1,"selector":"'{kubernetes_namespace_name=~\"openshift-cluster.+\"}'"}` | Retention time for the selector namespace starting with openshift-cluster. Be sure to keep the correct syntax to the selector |
 | limits.tenants.infrastructure | object | N/A | Type Infrastructure |
+| limits.tenants.infrastructure.ingestion | object | {} | Per-tenant ingestion limits. Same fields as application.ingestion. |
 | limits.tenants.infrastructure.retention | object | none | Set retention time for infrastructure logs |
 | limits.tenants.infrastructure.retention.streams | list | N/A | Set specific streams for the infrastructure logs |
 | limits.tenants.infrastructure.retention.streams[0] | object | `{"days":1,"selector":"'{kubernetes_namespace_name=~\"openshift-cluster.+\"}'"}` | Retention time for the selector namespace starting with openshift-cluster. Be sure to keep the correct syntax to the selector |
@@ -71,6 +75,7 @@ Source code: https://github.com/tjungbauer/helm-charts/tree/main/charts/helper-l
 | namespace | string | `"openshift-logging"` | Namespace of the LokiStack object |
 | networkPolicies | object | `{"ruleSet":"None"}` | NEW since Loki 6.4: The Operator can automatically create NetworkPolicies for the LokiStack components. The values can either be 'None' or 'RestrictIngressEgress' RestrictIngressEgress will deploy a set of Policies that restrict the communication to and from the Loki components. |
 | podPlacements | object | `{}` | Control pod placement for LokiStack components. You can define a list of tolerations for the following components: compactor, distributer, gateway, indexGateway, ingester, querier, queryFrontend, ruler |
+| rules | object | {} | Loki alerting and recording rules (`spec.rules`). enabled turns the ruler on. selector selects AlertingRule and RecordingRule objects. namespaceSelector selects the namespaces that hold those objects. When it is omitted, only the LokiStack namespace is used. |
 | storage.schemas[0] | object | v13 | Version for writing and reading logs. Can be v11, v12 or v13 |
 | storage.schemas[0].effectiveDate | string | 2020-10-11 | EffectiveDate is the date in UTC that the schema will be applied on. To ensure readibility of logs, this date should be before the current date in UTC. |
 | storage.secret.name | string | `"logging-loki-s3"` | Name of a secret in the namespace configured for object storage secrets. |
