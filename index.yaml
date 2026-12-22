@@ -29023,6 +29023,56 @@ entries:
           description: (1.0.3) tpl dependency minimum version raised to ~1.0.31 and Chart.lock refreshed
         - kind: added
           description: (1.0.3) CHANGELOG.md and .helmignore
+        - kind: fixed
+          description: (1.0.4) enableCommonBootImageImport false is no longer replaced by the chart default true
+        - kind: fixed
+          description: (1.0.4) omit tlsSecurityProfile.custom when the profile has no ciphers or minTLSVersion
+        - kind: added
+          description: (1.0.4) render spec.networkBinding for named binding plugins such as linuxBridge
+      artifacthub.io/license: Apache-2.0
+      artifacthub.io/signKey: |
+        fingerprint: B677CB52F8358FA091044E375D24D6846DBA8F8A
+        url: https://keys.openpgp.org/vks/v1/by-fingerprint/B677CB52F8358FA091044E375D24D6846DBA8F8A
+    apiVersion: v2
+    created: "2026-12-22T10:52:24.296237816Z"
+    dependencies:
+    - name: tpl
+      repository: https://charts.stderr.at/
+      version: ~1.0.31
+    description: Configure the operator Openshift Virtualization (HyperConverged and
+      HostPath Provisioner)
+    digest: e81d7f2a88fdfb4d776f252d2eddd16efc39f92fbd42531d959faab7e81f1b9d
+    home: https://github.com/tjungbauer/helm-charts/tree/main/charts/openshift-virtualization
+    icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/ocp-virt-icon.png
+    keywords:
+    - openshift
+    - virtualization
+    - hyperconverged
+    - kubevirt
+    maintainers:
+    - email: dev@stdin.at
+      name: tjungbauer
+      url: https://blog.stderr.at/
+    name: openshift-virtualization
+    sources:
+    - https://github.com/tjungbauer/helm-charts
+    - https://charts.stderr.at/
+    - https://github.com/tjungbauer/openshift-clusterconfig-gitops
+    urls:
+    - https://github.com/tjungbauer/helm-charts/releases/download/openshift-virtualization-1.0.4/openshift-virtualization-1.0.4.tgz
+    version: 1.0.4
+  - annotations:
+      artifacthub.io/changes: |
+        - kind: added
+          description: initial release
+        - kind: added
+          description: added new values for enableCommonBootImageImport, deployVmConsoleProxy and enableApplicationAwareQuota which are now directly under spec and not FeatureGates anymore.
+        - kind: changed
+          description: (1.0.2) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email
+        - kind: changed
+          description: (1.0.3) tpl dependency minimum version raised to ~1.0.31 and Chart.lock refreshed
+        - kind: added
+          description: (1.0.3) CHANGELOG.md and .helmignore
       artifacthub.io/license: Apache-2.0
       artifacthub.io/signKey: |
         fingerprint: B677CB52F8358FA091044E375D24D6846DBA8F8A
@@ -41697,4 +41747,4 @@ entries:
     urls:
     - https://github.com/tjungbauer/helm-charts/releases/download/update-clusterversion-1.0.0/update-clusterversion-1.0.0.tgz
     version: 1.0.0
-generated: "2026-12-22T10:28:46.4197192Z"
+generated: "2026-12-22T10:52:24.544366204Z"
