@@ -16,11 +16,23 @@ metadata:
     {{- include "tpl.labels" $ | nindent 4 }}
 spec:
   schedule: {{ .Values.cronjob.schedule | quote }}
+  concurrencyPolicy: {{ .Values.cronjob.concurrencyPolicy | default "Forbid" | quote }}
+  startingDeadlineSeconds: {{ .Values.cronjob.startingDeadlineSeconds | default 3600 }}
+  successfulJobsHistoryLimit: {{ .Values.cronjob.successfulJobsHistoryLimit | default 3 }}
+  failedJobsHistoryLimit: {{ .Values.cronjob.failedJobsHistoryLimit | default 3 }}
   jobTemplate:
     spec:
+      # Every retry writes a full Central backup, so keep retries low.
+      backoffLimit: {{ hasKey .Values.cronjob "backoffLimit" | ternary .Values.cronjob.backoffLimit 1 }}
       template:
+        metadata:
+          labels:
+            purpose: acs-backup
         spec:
           restartPolicy: Never
+          activeDeadlineSeconds: {{ .Values.cronjob.activeDeadlineSeconds | default 3600 }}
+          # The script only talks to Central, not to the Kubernetes API.
+          automountServiceAccountToken: false
           containers:
             - resources:
                 requests:
@@ -28,48 +40,119 @@ spec:
                   memory: 250Mi
               terminationMessagePath: /dev/termination-log
               name: acs-backup
+              {{- with .Values.cronjob.securityContext }}
+              securityContext:
+                {{- toYaml . | nindent 16 }}
+              {{- end }}
+              {{- $ca := .Values.cronjob.caCert | default dict }}
               command:
                 - /bin/bash
-                - '-c'
-                - >-
-                  printf "Starting backup of RHACS\n";
+                - -c
+                - |
+                  set -euo pipefail
+                  # Backup and secret files must only be readable by the backup user.
+                  umask 077
 
-                  printf "Create folder for this ACS if not exists: {{ .Values.cronjob.nfs_mountpath }}/acs-backup/\n";
+                  BACKUP_DIR="{{ .Values.cronjob.nfs_mountpath }}/acs-backup"
+                  SECRETS_DIR="${BACKUP_DIR}/secrets"
+                  RETENTION_DAYS="{{ .Values.cronjob.retention }}"
+                  ROX_TIMEOUT="{{ .Values.cronjob.activeDeadlineSeconds | default 3600 }}s"
+                  {{ if or $ca.configMap $ca.secret }}
+                  CA_FILE="{{ $ca.mountPath | default "/etc/central-ca" }}/{{ $ca.file | default "ca.pem" }}"
+                  {{ else }}
+                  CA_FILE=""
+                  {{ end }}
+                  TS="$(date +'%Y_%m_%d_%H_%M_%S')"
 
-                  mkdir -p -m 700 {{ .Values.cronjob.nfs_mountpath }}/acs-backup/;
+                  log()  { printf '%s %s\n' "$(date -u +'%Y-%m-%dT%H:%M:%SZ')" "$*"; }
+                  fail() { log "ERROR: $*" >&2; exit 1; }
 
-                  export ROX_API_TOKEN=`cat /etc/rox-secret/rox_token`;
+                  WORKDIR="$(mktemp -d)"
+                  tmpfile=""
+                  # Never leave a partial backup or the roxctl binary behind.
+                  cleanup() { rm -rf "$WORKDIR"; [ -n "$tmpfile" ] && rm -f "$tmpfile"; return 0; }
+                  trap cleanup EXIT
 
-                  export ROX_ENDPOINT=`cat /etc/rox-secret/rox_endpoint`;
+                  log "Starting backup of RHACS Central"
 
-                  printf "Download roxctl binary from Central\n";
+                  ROX_API_TOKEN="$(tr -d '[:space:]' < /etc/rox-secret/rox_token)"
+                  ROX_ENDPOINT="$(tr -d '[:space:]' < /etc/rox-secret/rox_endpoint)"
+                  [ -n "$ROX_API_TOKEN" ] || fail "rox_token in secret rox-backup is empty"
+                  [ -n "$ROX_ENDPOINT" ] || fail "rox_endpoint in secret rox-backup is empty"
+                  export ROX_API_TOKEN ROX_ENDPOINT
 
-                  cd /tmp;
+                  log "Checking backup directories"
+                  for dir in "$BACKUP_DIR" "$SECRETS_DIR"; do
+                    mkdir -p "$dir" || fail "cannot create $dir"
+                    [ -d "$dir" ] && [ -w "$dir" ] || fail "$dir is not a writable directory"
+                  done
 
-                  curl -k -L -H "Authorization: Bearer $ROX_API_TOKEN" "https://$ROX_ENDPOINT/api/cli/download/roxctl-linux" --output ./roxctl > /dev/null;
+                  case "$(uname -m)" in
+                    x86_64) rox_arch=amd64 ;;
+                    aarch64) rox_arch=arm64 ;;
+                    ppc64le) rox_arch=ppc64le ;;
+                    s390x) rox_arch=s390x ;;
+                    *) fail "unsupported architecture $(uname -m)" ;;
+                  esac
 
-                  chmod +x ./roxctl  > /dev/null;
+                  {{ if or $ca.configMap $ca.secret }}
+                  [ -r "$CA_FILE" ] || fail "CA file $CA_FILE is not readable"
+                  curl_tls=(--cacert "$CA_FILE")
+                  rox_tls=(--ca "$CA_FILE")
+                  {{ else }}
+                  log "WARNING: TLS verification disabled; set cronjob.caCert.configMap or cronjob.caCert.secret"
+                  curl_tls=(-k)
+                  rox_tls=(--insecure-skip-tls-verify)
+                  {{ end }}
 
-                  printf "Creating backup of Central database - This will take a while\n";
+                  log "Downloading roxctl from Central"
+                  ROXCTL="$WORKDIR/roxctl"
+                  curl -fsSL --retry 3 --retry-delay 10 \
+                    -H "Authorization: Bearer $ROX_API_TOKEN" \
+                    "${curl_tls[@]}" \
+                    -o "$ROXCTL" \
+                    "https://$ROX_ENDPOINT/api/cli/download/roxctl-linux-${rox_arch}" \
+                    || fail "download of roxctl failed"
+                  chmod +x "$ROXCTL"
+                  "$ROXCTL" version > /dev/null 2>&1 || fail "downloaded roxctl does not run"
 
-                  ./roxctl central backup --output={{ .Values.cronjob.nfs_mountpath }}/acs-backup --insecure-skip-tls-verify;
+                  final="${BACKUP_DIR}/postgres_db_${TS}.sql.zip"
+                  tmpfile="${final}.partial"
+                  log "Creating Central backup ${final} - this can take a while"
+                  "$ROXCTL" central backup --output="$tmpfile" --timeout="$ROX_TIMEOUT" "${rox_tls[@]}" \
+                    || fail "roxctl central backup failed"
+                  [ -s "$tmpfile" ] || fail "backup file is empty"
+                  if command -v unzip > /dev/null 2>&1; then
+                    unzip -tq "$tmpfile" > /dev/null || fail "backup file is not a valid zip archive"
+                  elif command -v python3 > /dev/null 2>&1; then
+                    python3 -m zipfile -t "$tmpfile" > /dev/null || fail "backup file is not a valid zip archive"
+                  else
+                    log "WARNING: neither unzip nor python3 available, skipping archive check"
+                  fi
+                  mv "$tmpfile" "$final"
+                  tmpfile=""
+                  log "Central backup written: $(du -h "$final" | cut -f1)"
 
-                  printf "Database backup has been done\n";
+                  # Dated copy, so every database backup has the matching secrets.
+                  log "Copying Central secrets"
+                  secret_dest="${SECRETS_DIR}/${TS}"
+                  for secret in central-htpasswd central-tls; do
+                    mkdir -p "${secret_dest}/${secret}"
+                    cp /etc/${secret}/..data/* "${secret_dest}/${secret}/" \
+                      || fail "copying secret ${secret} failed"
+                  done
 
-                  printf "Copying Secrets\n";
+                  log "Deleting backups older than ${RETENTION_DAYS} days"
+                  find "$BACKUP_DIR" -maxdepth 1 -type f \
+                    \( -name 'postgres_db_*.sql.zip' -o -name 'postgres_db_*.sql.zip.partial' \) \
+                    -mtime +"$RETENTION_DAYS" -print -delete
+                  find "$SECRETS_DIR" -mindepth 1 -maxdepth 1 -type d \
+                    -name '[0-9][0-9][0-9][0-9]_*' \
+                    -mtime +"$RETENTION_DAYS" -print -exec rm -rf {} +
 
-                  mkdir -p {{ .Values.cronjob.nfs_mountpath }}/acs-backup/secrets;
-
-                  cp -r /etc/central-tls/..data/ {{ .Values.cronjob.nfs_mountpath }}/acs-backup/secrets;
-
-                  cp -r /etc/central-htpasswd/..data/ {{ .Values.cronjob.nfs_mountpath }}/acs-backup/secrets;
-
-                  printf "Done\n"
-
-                  printf "Deleting files older than {{ .Values.cronjob.retention }} days\n" ;
-                  ls -la {{ .Values.cronjob.nfs_mountpath }}/;
-                  find {{ .Values.cronjob.nfs_mountpath }}/ -type f -mtime +{{ .Values.cronjob.retention }} -exec rm {} \;
-
+                  log "Current backups:"
+                  ls -lh "$BACKUP_DIR"
+                  log "Backup finished successfully"
               imagePullPolicy: IfNotPresent
               volumeMounts:
                 - name: acs-backup
@@ -83,8 +166,13 @@ spec:
                 - name: central-htpasswd
                   readOnly: true
                   mountPath: /etc/central-htpasswd
+                {{- if or $ca.configMap $ca.secret }}
+                - name: {{ $ca.name | default "ca-cert" }}
+                  mountPath: {{ $ca.mountPath | default "/etc/central-ca" | quote }}
+                  readOnly: true
+                {{- end }}
               terminationMessagePolicy: FallbackToLogsOnError
-              image: registry.redhat.io/openshift4/ose-cli
+              image: {{ .Values.cronjob.image }}
           serviceAccount: {{ .Values.serviceAccount.name | default "default" }}
           serviceAccountName: {{ .Values.serviceAccount.name | default "default" }}
           volumes:
@@ -102,5 +190,22 @@ spec:
               secret:
                 secretName: central-htpasswd
                 defaultMode: 420
+            {{- if or $ca.configMap $ca.secret }}
+            - name: {{ $ca.name | default "ca-cert" }}
+              {{- if $ca.configMap }}
+              configMap:
+                name: {{ $ca.configMap }}
+              {{- else }}
+              secret:
+                secretName: {{ $ca.secret }}
+              {{- end }}
+                {{- with $ca.defaultMode }}
+                defaultMode: {{ . }}
+                {{- end }}
+                {{- with $ca.items }}
+                items:
+                  {{- toYaml . | nindent 18 }}
+                {{- end }}
+            {{- end }}
           dnsPolicy: ClusterFirst
 {{- end }}

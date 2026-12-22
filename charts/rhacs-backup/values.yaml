@@ -48,12 +48,77 @@ cronjob:
 
   # -- Image to use for the CronJob
   # @default -- registry.redhat.io/openshift4/ose-cli
-  image: registry.redhat.io/openshift4/ose-cli
+  # ubi9/ubi 9.9-1797496107 (manifest list digest); provides bash, curl, coreutils, findutils, python3
+  image: registry.access.redhat.com/ubi9/ubi@sha256:35c93b76060e80aa3c44d2581b35e8d8bc1273e49af5fcb26de3ddf0c8d2c61c
 
   # -- Custom annotations that shall be applied to the Cronjob
   # Add required key-value pairs as needed
   # @default -- {}
   annotations: {}
+
+  # -- Concurrency policy for the CronJob
+  # @default -- Forbid
+  concurrencyPolicy: Forbid
+
+  # -- Max runtime of one backup job in seconds. Kubernetes kills the job afterwards.
+  # roxctl central backup --timeout uses the same value.
+  # @default -- 3600
+  activeDeadlineSeconds: 3600
+
+  # -- Retries of a failed job; every retry writes a full backup
+  # @default -- 1
+  backoffLimit: 1
+
+  # -- Seconds after the scheduled time in which a missed run may still start
+  # @default -- 3600
+  startingDeadlineSeconds: 3600
+
+  # -- Successful jobs history limit
+  # @default -- 3
+  successfulJobsHistoryLimit: 3
+
+  # -- Failed jobs history limit
+  # @default -- 3
+  failedJobsHistoryLimit: 3
+
+  # -- Container securityContext for the backup container.
+  # Omitted entirely when empty. Only keys you set are rendered.
+  # Use runAsUser when the backup volume is owned by a fixed UID.
+  # Allowed keys include runAsUser, runAsGroup, runAsNonRoot, allowPrivilegeEscalation, capabilities and seccompProfile.
+  # @default -- {}
+  securityContext: {}
+
+  # CA certificate mounted into the backup container for TLS verification against Central.
+  # The volume and volumeMount are omitted when both configMap and secret are empty.
+  # This chart does not create the ConfigMap or Secret. The projected file name is the data key (for example ca.pem).
+  caCert:
+    # -- Name of an existing ConfigMap. Used instead of secret when set.
+    # @default -- ""
+    configMap: ""
+
+    # -- Name of an existing Secret. Used when configMap is empty.
+    # @default -- ""
+    secret: ""
+
+    # -- Volume name. Must match the volumeMount.
+    # @default -- ca-cert
+    name: ca-cert
+
+    # -- Mount path inside the backup container.
+    # @default -- /etc/central-ca
+    mountPath: /etc/central-ca
+
+    # -- File name of the CA certificate inside the mount. The backup command reads mountPath/file.
+    # @default -- ca.pem
+    file: ca.pem
+
+    # -- File mode for the mounted keys, as a decimal (420 = 0644). Omitted when empty.
+    # @default -- none
+    defaultMode: ""
+
+    # -- Optional key-to-path mappings. Omitted when empty.
+    # @default -- []
+    items: []
 
 # Settings for the PVC
 pvc:

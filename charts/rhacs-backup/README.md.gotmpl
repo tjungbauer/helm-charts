@@ -44,6 +44,31 @@ cronjob:
   schedule: "0 4 * * *"
   retention: 30
   nfs_mountpath: /acs-backup
+  concurrencyPolicy: Forbid
+  activeDeadlineSeconds: 3600
+  backoffLimit: 1
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  # Optional. Omitted when empty. Set runAsUser to the UID that owns the backup volume.
+  securityContext: {}
+  # securityContext:
+  #   runAsUser: 1000
+  #   runAsNonRoot: true
+  #   allowPrivilegeEscalation: false
+  #   capabilities:
+  #     drop:
+  #       - ALL
+  #   seccompProfile:
+  #     type: RuntimeDefault
+  # Optional CA for TLS verification. The volume is omitted when configMap and secret are empty.
+  # The certificate file inside the mount must be named ca.pem, or set file.
+  caCert:
+    configMap: ""
+    secret: ""
+    name: ca-cert
+    mountPath: /etc/central-ca
+    file: ca.pem
 
 # Settings for the PVC
 pvc:

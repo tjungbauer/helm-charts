@@ -1,7 +1,7 @@
 apiVersion: v2
 name: rhacs-backup
 description: Chart to create a CronJoc to backup Advanced Cluster Security for Kubernetes to a PerstistentVolume.
-version: 1.0.7
+version: 1.0.8
 home: https://github.com/tjungbauer/helm-charts/tree/main/charts/rhacs-backup
 icon: https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/backup.png
 dependencies:
@@ -33,3 +33,13 @@ annotations:
       description: (1.0.6) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email
     - kind: changed
       description: (1.0.7) - enabled guards use tpl.isEnabled; bump tpl to ~1.0.31; CHANGELOG.md
+    - kind: changed
+      description: (1.0.8) Backup job fails on error, writes postgres_db_<timestamp>.sql.zip and secrets/<timestamp>/, and deletes only those new files
+    - kind: added
+      description: (1.0.8) Optional container securityContext and optional CA volume for TLS verification
+    - kind: added
+      description: (1.0.8) CronJob concurrency policy, deadlines, history limits, and backoff limit
+    - kind: fixed
+      description: (1.0.8) PersistentVolume renders storageClassName from pv.storageClass
+    - kind: changed
+      description: (1.0.8) CronJob image is taken from values; the default image is a pinned UBI9 digest

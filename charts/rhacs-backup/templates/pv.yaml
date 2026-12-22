@@ -20,6 +20,7 @@ spec:
     storage:  {{ .Values.pv.size | default "100Gi" }}
   accessModes:
     - {{ .Values.pv.accessMode | default "ReadWriteOnce" | quote }}
+  storageClassName: {{ .Values.pv.storageClass | quote }}
   nfs:
     path: {{ .Values.pv.path }}
     server: {{ .Values.pv.server }}
