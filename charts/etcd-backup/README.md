@@ -7,7 +7,7 @@
   [![Lint and Test Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/lint_and_test_charts.yml)
   [![Release Charts](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml/badge.svg)](https://github.com/tjungbauer/helm-charts/actions/workflows/release.yml)
 
-  ![Version: 1.0.16](https://img.shields.io/badge/Version-1.0.16-informational?style=flat-square)
+  ![Version: 1.0.17](https://img.shields.io/badge/Version-1.0.17-informational?style=flat-square)
 
  
 
@@ -39,7 +39,7 @@ This is **not optional hardening debt**: a non-privileged, worker-node-only desi
 The following objects/settings will be created:
 
 1. Namespace: where will the cronjob be scheduled. (Default etcd-backup)
-2. ClusterRole: get/list nodes and namespaces; get `infrastructures.config.openshift.io` (for the default cluster folder name).
+2. ClusterRole: get/list nodes and namespaces; get `infrastructures.config.openshift.io` (fallback folder name when the console URL cannot be read).
 3. ServiceAccount: The ServiceAccount the CronJob will use (Default etcd-backup).
 4. ClusterRoleBinding: A binding that binds the ServiceAccount to the ClusterRole.
 5. ClusterRoleBinding-Privileged: A binding that binds the ServiceAccount to the SCC `system:openshift:scc:privileged` (required for control-plane host access as described above).
@@ -54,7 +54,7 @@ The CronJob will perform the following:
 
 1. It runs **on one of the Control Planes**.
 2. Via `chroot /host`, it executes **/usr/local/bin/cluster-backup.sh** and stores the backup in a run-specific directory below **/home/core/backup**.
-3. Then a target folder is created (mode `700`) using `cronjob.clusterName` or `Infrastructure.status.infrastructureName`.
+3. Then a target folder is created (mode `700`). The name is `cronjob.clusterName` when set. Otherwise it is the cluster name taken from the console URL, which is the directory name used before 1.0.16. `Infrastructure.status.infrastructureName` is used only when that URL cannot be read. That value includes a suffix, so it starts a new directory and retention no longer removes files from the previous one. Set `cronjob.clusterName` to the existing folder name before upgrading a cluster that already has backups.
 4. The backup files are moved from the run-specific directory below /host/home/core/backup to the target folder.
 5. The uncompressed `snapshot_*.db` is gzip'd. `static_kuberesources_*.tar.gz` is already compressed by the upstream script.
 6. Finally, backup files older than **retention** (default 30 days) are removed from the PVC target folder **and** from `/home/core/backup` on the Control Plane (including leftover failed runs).
@@ -106,7 +106,7 @@ Source code: https://github.com/tjungbauer/helm-charts/tree/main/charts/etcd-bac
 | clusterrolebinding_name | string | etcd-backup | Name of the cluster role binding |
 | clusterrolename | string | cluster-etcd-backup | Name of the cluster role |
 | cronjob.activeDeadlineSeconds | int | 3600 | Seconds before the Job pod is terminated (large etcd DBs need more than a few minutes) |
-| cronjob.clusterName | string | "" | Optional folder name under mountpath. If empty, uses Infrastructure.status.infrastructureName. |
+| cronjob.clusterName | string | "" | Folder name under mountpath. Set this to pin the directory across upgrades. When empty, the CronJob uses the cluster name from the console URL (the name used before 1.0.16). Infrastructure.status.infrastructureName is only a fallback. That name has a suffix, so it creates a new directory and retention no longer deletes the previous one. |
 | cronjob.image | string | registry.redhat.io/openshift4/ose-cli-rhel9:v4.20 | Image to use for the CronJob (pin a tag for reproducible runs) |
 | cronjob.mountpath | string | /etcd-backup | mount point inside the cronjob pod |
 | cronjob.name | string | etcd-backup | Name of the CronJob |
@@ -175,7 +175,7 @@ cronjob:
   schedule: "0 */4 * * *"
   retention: 30
   mountpath: /etcd-backup
-  # clusterName: my-cluster   # optional; otherwise Infrastructure.status.infrastructureName
+  # clusterName: my-cluster   # pin the directory; empty uses the console URL name, then infrastructureName
   activeDeadlineSeconds: 3600
   image: registry.redhat.io/openshift4/ose-cli-rhel9:v4.20
 
