@@ -1,8 +1,74 @@
 {
-  "generated": "2026-12-22T11:10:46.965525Z",
+  "generated": "2026-12-22T11:24:02.091939Z",
   "repository": "https://github.com/tjungbauer/helm-charts",
   "charts_url": "https://charts.stderr.at/",
   "charts": [
+    {
+      "name": "etcd-backup",
+      "version": "1.0.17",
+      "description": "Create a CronJob that performs ETCD Backup and stores the backup to a PV.",
+      "home": "https://github.com/tjungbauer/helm-charts/tree/main/charts/etcd-backup",
+      "icon": "https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/backup.png",
+      "lastModified": "2026-12-22T12:21:15+01:00",
+      "changes": [
+        {
+          "kind": "added",
+          "description": "Initial release"
+        },
+        {
+          "kind": "added",
+          "description": "added dependency tp tpl library"
+        },
+        {
+          "kind": "added",
+          "description": "added key-pruner Cronjob"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.11) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.12) - Document why privileged SCC and control-plane access are required for etcd backup"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.13) enabled, namespace, pv, pvc, and key-pruner guards use tpl.isEnabled"
+        },
+        {
+          "kind": "fixed",
+          "description": "(1.0.13) POD_ManualBackupCheck.yaml defines CPU, memory, and ephemeral-storage requests"
+        },
+        {
+          "kind": "added",
+          "description": "(1.0.13) CHANGELOG.md for release notes"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.14) POD_ManualBackupCheck.yaml pins ose-cli to v4.15, imagePullPolicy, and automountServiceAccountToken false"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.16) Run cluster-backup.sh via chroot instead of oc debug, fail the Job on backup errors, drop pod RBAC, safer defaults, pin ose-cli-rhel9:v4.20, scheduling/docs polish"
+        },
+        {
+          "kind": "fixed",
+          "description": "(1.0.16) Key-pruner fails on errors, only patches secrets pending deletion longer than retention, Role get/list/patch, RoleBinding uses rolename"
+        },
+        {
+          "kind": "added",
+          "description": "(1.0.16) Key-pruner skipped-key reporting, optional failOnMaxSkipped, optional PrometheusRule alerts"
+        },
+        {
+          "kind": "changed",
+          "description": "(1.0.17) Remove hardcoded openshift.io/prometheus-rule-evaluation-scope from PrometheusRule"
+        },
+        {
+          "kind": "fixed",
+          "description": "(1.0.17) When cronjob.clusterName is empty, use the console URL cluster name again and fall back to infrastructureName only if that URL cannot be read"
+        }
+      ]
+    },
     {
       "name": "helper-lokistack",
       "version": "1.0.26",
@@ -158,64 +224,6 @@
         {
           "kind": "fixed",
           "description": "(1.0.9) Append port 443 when rox_endpoint has no port, which current roxctl requires"
-        }
-      ]
-    },
-    {
-      "name": "etcd-backup",
-      "version": "1.0.16",
-      "description": "Create a CronJob that performs ETCD Backup and stores the backup to a PV.",
-      "home": "https://github.com/tjungbauer/helm-charts/tree/main/charts/etcd-backup",
-      "icon": "https://github.com/tjungbauer/helm-charts/raw/gh-pages/images/backup.png",
-      "lastModified": "2026-12-15T11:42:10+01:00",
-      "changes": [
-        {
-          "kind": "added",
-          "description": "Initial release"
-        },
-        {
-          "kind": "added",
-          "description": "added dependency tp tpl library"
-        },
-        {
-          "kind": "added",
-          "description": "added key-pruner Cronjob"
-        },
-        {
-          "kind": "changed",
-          "description": "(1.0.11) - Add Chart.lock for reproducible installs, refresh resolved dependencies, maintainer email"
-        },
-        {
-          "kind": "changed",
-          "description": "(1.0.12) - Document why privileged SCC and control-plane access are required for etcd backup"
-        },
-        {
-          "kind": "changed",
-          "description": "(1.0.13) enabled, namespace, pv, pvc, and key-pruner guards use tpl.isEnabled"
-        },
-        {
-          "kind": "fixed",
-          "description": "(1.0.13) POD_ManualBackupCheck.yaml defines CPU, memory, and ephemeral-storage requests"
-        },
-        {
-          "kind": "added",
-          "description": "(1.0.13) CHANGELOG.md for release notes"
-        },
-        {
-          "kind": "changed",
-          "description": "(1.0.14) POD_ManualBackupCheck.yaml pins ose-cli to v4.15, imagePullPolicy, and automountServiceAccountToken false"
-        },
-        {
-          "kind": "changed",
-          "description": "(1.0.16) Run cluster-backup.sh via chroot instead of oc debug, fail the Job on backup errors, drop pod RBAC, safer defaults, pin ose-cli-rhel9:v4.20, scheduling/docs polish"
-        },
-        {
-          "kind": "fixed",
-          "description": "(1.0.16) Key-pruner fails on errors, only patches secrets pending deletion longer than retention, Role get/list/patch, RoleBinding uses rolename"
-        },
-        {
-          "kind": "added",
-          "description": "(1.0.16) Key-pruner skipped-key reporting, optional failOnMaxSkipped, optional PrometheusRule alerts"
         }
       ]
     },
